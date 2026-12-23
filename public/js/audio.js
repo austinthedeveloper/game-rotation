@@ -46,6 +46,21 @@ export function startAudio() {
   return ready;
 }
 
+/** A short, quiet tone for the match clock. */
+export function beep(pitch, seconds = 0.09) {
+  ready?.then((ctx) => {
+    if (ctx.state !== 'running') return; // don't save them up
+    const tone = new OscillatorNode(ctx, { type: 'triangle', frequency: pitch });
+    const gain = new GainNode(ctx, { gain: 0.16 });
+    const end = ctx.currentTime + seconds;
+    gain.gain.setValueAtTime(0.16, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, end);
+    tone.connect(gain).connect(ctx.destination);
+    tone.start();
+    tone.stop(end);
+  }).catch(() => {});
+}
+
 export class Speaker {
   constructor() {
     this.volume = 1;

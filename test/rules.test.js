@@ -4,9 +4,10 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import assert from 'node:assert/strict';
-import { buildRotation, roundPoints, places, fits, seatPlayers } from '../public/js/rotation.js';
+import { buildRotation, roundPoints, places, fits, roundsWon, seatPlayers } from '../public/js/rotation.js';
 import { readValue, findValue, playerButtons, ScoreKeeper } from '../public/js/challenge.js';
 import { parseScript, BIT } from '../public/js/emulator.js';
+import { nearest } from '../public/js/menu.js';
 import { computerPlayer, seeded } from '../public/js/bot.js';
 import challenges from '../challenges/index.js';
 import { categoriesOf } from '../challenges/categories.js';
@@ -32,6 +33,19 @@ test('round points are proportional to the best score', () => {
   assert.deepEqual(roundPoints([0, 0]), [0, 0]);
   assert.deepEqual(roundPoints([50], 200), [250]);
   assert.deepEqual(places([5, 9, 5]), [2, 1, 2]);
+});
+test('rounds won counts a shared win for everyone in it', () => {
+  assert.deepEqual(roundsWon([[0], [0, 2], [], [2]], 3), [2, 0, 2]);
+});
+test('the d-pad goes to the closest control in its direction, and stays on the row going sideways', () => {
+  const box = (left, top, width = 100, height = 40) => ({ left, top, right: left + width, bottom: top + height });
+  const others = [box(120, 0), box(240, 0), box(0, 60, 340), box(120, 120)];
+  const from = box(0, 0);
+  assert.equal(nearest(from, others, 1, 0), 0);
+  assert.equal(nearest(from, others, 0, 1), 2);
+  assert.equal(nearest(from, others, -1, 0), -1);
+  assert.equal(nearest(from, others, 0, -1), -1);
+  assert.equal(nearest(others[2], [from, others[3]], 0, 1), 1);
 });
 test('findValue finds each encoding and readValue agrees', () => {
   const ram = new Uint8Array(4096);

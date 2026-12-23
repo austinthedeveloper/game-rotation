@@ -18,12 +18,15 @@ you can start playing with the ones that are ready. Nothing in `games/`, `firmwa
 
 ## Play
 
-- Plug in controllers and press **A** to join, **B** to leave, **Start** to begin. **Escape** pauses.
+- Plug in controllers and press any face button to join, **Select** to leave, **Start** to begin.
+- Once you've joined, the d-pad moves around the menus, and the bottom or right button presses things. On a setting, those
+  go to the next choice, and the top or left button goes back.
+- To pause, hold **Select** and press **Start**, or press **Escape**.
 - Keyboard: arrows, `Z X A S` = B A Y X, `Q W` = L R, `Enter` = Start.
 - Any controller works for every game. In Genesis games, Y, B and A are the Genesis A, B and C, moved around where that keeps
   jump on B and attack on Y.
 - Try it with computer players: press **Add computer** in the lobby, or open http://localhost:4646/?bots=3
-- Untick a game under **Games** to leave it out. The browser remembers until you tick it again. The buttons above the list
+- Untick a game under **Choose games** to leave it out. The browser remembers until you tick it again. The buttons above the list
   show only the games that are in, or only the ones left out.
 - With two or more players, some rounds share one screen. They're separate entries in the list, so you can untick them or
   the everyone-gets-a-screen versions:
@@ -78,6 +81,7 @@ covered in Earthworm Jim and Animaniacs. The Sonic games pay for new ground on t
 | Built-in challenges, their difficulty, categories and loudness | `challenges/` |
 | Rotation and points rules | `public/js/rotation.js` |
 | Match flow and lobby | `public/js/game.js` |
+| Working the menus with a controller | `public/js/menu.js` |
 | Local server, start-state builder | `server.js`, `server/` |
 | Headless tools for mapping a new game | `scripts/` |
 

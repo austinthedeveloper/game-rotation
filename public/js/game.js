@@ -1,9 +1,10 @@
 import { BIT } from './emulator.js';
 import { computerPlayer } from './bot.js';
 import { ScoreKeeper, playerButtons } from './challenge.js';
-import { buildRotation, fits, roundPoints, places, seatPlayers } from './rotation.js';
+import { buildRotation, fits, roundPoints, places, roundsWon, seatPlayers } from './rotation.js';
 import { readDevices, deviceName, Presses } from './input.js';
-import { startAudio } from './audio.js';
+import { startAudio, beep } from './audio.js';
+import { steer } from './menu.js';
 import { Console, fetchRom, fetchState, runLoop } from './console.js';
 
 const $ = (id) => document.getElementById(id);
@@ -22,7 +23,10 @@ const LEVELS = ['', 'Easy', 'Medium', 'Hard'];
 let players = []; // { device, total, console, keeper, ... }
 let tables = []; // this round's screens: { console, seats: [{ pad, player, bot }] }, player is null for a computer stand-in
 let lobbyOpen = true;
+let history = []; // who won each round of this match so far, as lists of player indexes
 const presses = new Presses();
+const CONFIRM = BIT.a | BIT.b; // the right and bottom buttons, because controllers disagree on which one is A
+const JOIN = CONFIRM | BIT.x | BIT.y | BIT.start;
 
 const isBot = (p) => p.device.startsWith('bot');
 let botCount = 0;
@@ -47,36 +51,73 @@ let justChanged = new Set(); // stay listed until the list is changed, so a wron
 const rightKind = (c) => !$('category').value || c.categories.includes($('category').value);
 const playable = () => library.challenges.filter((c) => c.ready && !off.has(c.group) && rightLevel(c) && rightKind(c) && fits(c, players.length));
 
-// ------------------------------------------------------------------ lobby
-function drawLobby() {
-  $('slots').replaceChildren(...Array.from({ length: MAX_PLAYERS }, (_, i) => {
-    const p = players[i];
-    const li = el('li', { className: p ? 'slot joined' : 'slot' }, el('b', { textContent: i + 1 }),
-      el('span', { textContent: p ? (isBot(p) ? 'Computer' : deviceName(p.device)) : 'Press A to join' }));
-    if (p) li.style.setProperty('--c', COLORS[i]);
-    if (p && isBot(p)) {
-      const remove = el('button', { textContent: 'Remove', ariaLabel: `Remove computer player ${i + 1}` });
-      remove.onclick = () => { players = players.filter((o) => o !== p); drawLobby(); };
-      li.append(remove);
-    } else if (!p && i === players.length) {
-      const add = el('button', { textContent: 'Add computer' });
-      add.onclick = () => { addBot(); drawLobby(); };
-      li.append(add);
+/** A player's colour and number, the same everywhere they appear. No player means a computer filling a seat. */
+function plate(i) {
+  const node = el('span', { className: 'plate', textContent: i < 0 ? 'CPU' : `P${i + 1}` });
+  if (i >= 0) node.style.setProperty('--c', COLORS[i]);
+  return node;
+}
+
+/** One cell per round: who won it, the one being played, and those to come. */
+function roundStrip(count, current = -1) {
+  return el('ol', { className: 'strip', ariaLabel: 'Rounds so far' }, ...Array.from({ length: count }, (_, i) => {
+    const winners = history[i];
+    const cell = el('li', { className: i === current && !winners ? 'now' : '' });
+    if (winners) {
+      cell.className = 'done';
+      cell.append(...winners.map((w) => { const s = el('span', { textContent: w + 1 }); s.style.setProperty('--c', COLORS[w]); return s; }));
+      if (!winners.length) cell.append(el('span', { textContent: '-' }));
     }
-    return li;
+    cell.ariaLabel = `Round ${i + 1}: ${winners ? (winners.map((w) => `Player ${w + 1}`).join(' and ') || 'nobody') : i === current ? 'now' : 'to come'}`;
+    return cell;
   }));
+}
+
+// ------------------------------------------------------------------ lobby
+const needsClick = () => $('sound').value !== 'off' && !navigator.userActivation?.hasBeenActive;
+const playTime = (s) => [s >= 60 && `${Math.floor(s / 60)} min`, s % 60 && `${s % 60} s`].filter(Boolean).join(' ');
+
+/** The line under the Start button: what's wrong, or what to press. */
+function drawNote() {
   const building = library.challenges.filter((c) => !c.ready && !c.error && !c.missing).length;
   const broken = library.challenges.filter((c) => c.error);
-  $('start').disabled = !players.length || !playable().length;
+  const ready = playable();
   const note = $('lobby-note');
   note.classList.toggle('bad', Boolean(broken.length));
   note.textContent = !library.roms.length ? 'Put SNES or Genesis games in the games folder, then reload.'
     : broken.length ? `${broken.length} challenges could not be prepared: ${broken[0].error}`
     : building ? `Preparing levels: ${building} to go. You can start with the ones that are ready.`
     : library.challenges.length && library.challenges.every((c) => off.has(c.group)) ? 'Every game is switched off. Switch at least one on to play.'
-    : players.length && !playable().length ? 'Nothing ticked matches this difficulty, category and number of players.'
-    : players.length ? 'Press B to leave. Anyone who has joined can press Start.'
-    : 'Controllers show up after you press a button. On a keyboard, X is A and Enter is Start.';
+    : players.length && !ready.length ? 'Nothing ticked matches this difficulty, category and number of players.'
+    : players.some((p) => p.device.startsWith('pad')) && needsClick() ? 'To hear the games, click this page or press a key once.'
+    : players.length ? 'Start begins the match, Select leaves. A controller\'s d-pad moves around this page.'
+    : 'Controllers show up after you press a button. On a keyboard, press X to join and Enter to start.';
+}
+
+function drawLobby() {
+  const focusedId = document.activeElement?.id;
+  $('slots').replaceChildren(...Array.from({ length: MAX_PLAYERS }, (_, i) => {
+    const p = players[i];
+    const li = el('li', { className: p ? 'slot joined' : 'slot' }, el('b', { textContent: i + 1 }),
+      el('span', { textContent: p ? (isBot(p) ? 'Computer' : deviceName(p.device)) : 'Press any button to join' }));
+    if (p) li.style.setProperty('--c', COLORS[i]);
+    if (p && isBot(p)) {
+      const remove = el('button', { textContent: 'Remove', ariaLabel: `Remove computer player ${i + 1}`, id: `seat-${i}` });
+      remove.onclick = () => { players = players.filter((o) => o !== p); drawLobby(); };
+      li.append(remove);
+    } else if (!p && i === players.length) {
+      const add = el('button', { textContent: 'Add computer', id: `seat-${i}` });
+      add.onclick = () => { addBot(); drawLobby(); };
+      li.append(add);
+    }
+    return li;
+  }));
+  const ready = playable();
+  $('start').disabled = !players.length || !ready.length;
+  const rounds = Number($('rounds').value);
+  const games = new Set(ready.map((c) => c.group)).size;
+  $('plan').textContent = games ? `${rounds} rounds, ${playTime(rounds * $('seconds').value)} of play, drawn from ${games} ${games === 1 ? 'game' : 'games'}` : '';
+  drawNote();
 
   const groups = new Map();
   for (const c of library.challenges.filter(rightKind)) groups.set(c.group, [...(groups.get(c.group) ?? []), c]);
@@ -95,6 +136,7 @@ function drawLobby() {
     button.textContent = labels[button.dataset.show];
     button.ariaPressed = button.dataset.show === show;
   }
+  $('chosen').textContent = `${groups.size - out} of ${groups.size} in the rotation`;
   const focused = document.activeElement?.dataset?.group;
   $('games').replaceChildren(...listed.map(([name, list]) => {
     const box = el('input', { type: 'checkbox', checked: !off.has(name) });
@@ -106,6 +148,7 @@ function drawLobby() {
     .map((r) => el('li', {}, r.name, el('span', { textContent: 'Needs a challenge' }))));
   if (!listed.length && groups.size) $('games').append(el('li', {}, el('span', { textContent: show === 'out' ? 'Nothing is left out.' : 'Every game here is left out.' })));
   if (focused) $('games').querySelector(`[data-group="${CSS.escape(focused)}"]`)?.focus();
+  if (focusedId?.startsWith('seat-')) ($(focusedId) ?? $('start')).focus(); // the seats were just drawn again
 }
 
 /** Fills a menu, keeping what was chosen. */
@@ -151,22 +194,24 @@ setInterval(() => {
   changed = players.length !== before;
   for (const [device, mask] of presses.poll()) {
     const joined = players.some((p) => p.device === device);
-    if (!joined && mask & (BIT.a | BIT.start) && players.length < MAX_PLAYERS) {
-      players.push({ device });
-      changed = true;
-    } else if (joined && mask & BIT.b) {
+    if (!joined && mask & JOIN) {
+      if (players.length < MAX_PLAYERS) { players.push({ device }); changed = true; }
+    } else if (joined && mask & BIT.select) {
       players = players.filter((p) => p.device !== device);
       changed = true;
     } else if (joined && mask & BIT.start && !$('start').disabled) {
       playMatch();
       return;
+    } else if (joined && mask && device !== 'keyboard') { // a keyboard has Tab, and a mouse beside it
+      steer($('lobby'), mask, $('start'));
+      if (!lobbyOpen) return; // it pressed Start match
     }
   }
   if (changed) drawLobby();
 }, 30);
 $('start').onclick = () => playMatch();
-$('difficulty').onchange = drawLobby;
-$('category').onchange = drawLobby;
+for (const id of ['rounds', 'seconds', 'difficulty', 'category', 'sound']) $(id).onchange = drawLobby;
+for (const type of ['pointerup', 'keyup']) addEventListener(type, () => { if (lobbyOpen) drawNote(); }, { once: true });
 for (const button of $('show').children) button.onclick = () => { show = button.dataset.show; justChanged = new Set(); drawLobby(); };
 $('test-level').onchange = () => { $('test-play').disabled = !$('test-level').value; };
 $('test-play').onclick = () => {
@@ -180,6 +225,7 @@ $('test-play').onclick = () => {
 
 // ------------------------------------------------------------------ match
 function showCard(...children) {
+  $('card').className = 'card';
   $('card').replaceChildren(...children);
   $('card').hidden = false;
 }
@@ -191,10 +237,11 @@ function buildSeats(challenge, round) {
     seats: (challenge.seats ?? [{ pad: 1 }]).map((seat, i) => ({ ...seat, player: group[i] ?? null, bot: computerPlayer(challenge.bot) })),
   }));
   $('screens').dataset.count = tables.length;
+  $('screens').style.setProperty('--rows', Math.ceil(tables[0].seats.length / 2));
   $('screens').replaceChildren(...tables.map((table) => {
     const flashes = el('div', { className: 'flashes' });
     const huds = table.seats.map(({ player: p, name }) => {
-      const nameEl = el('span', {}, p ? `P${players.indexOf(p) + 1} ` : 'CPU ', el('small', { textContent: name ?? '' }));
+      const nameEl = el('span', {}, plate(players.indexOf(p)), el('small', { textContent: name ?? '' }));
       const scoreEl = el('span', { textContent: p ? '0' : '' });
       const hud = el('div', { className: 'hud' }, nameEl, scoreEl);
       if (p) {
@@ -202,7 +249,7 @@ function buildSeats(challenge, round) {
         p.flashEl = el('div', { className: 'flash' });
         p.flashEl.style.setProperty('--c', COLORS[players.indexOf(p)]);
         flashes.append(p.flashEl);
-        Object.assign(p, { nameEl, scoreEl, seatName: name ?? '', shown: null });
+        Object.assign(p, { hud, nameEl, scoreEl, seatName: name ?? '', shown: null });
       }
       return hud;
     });
@@ -226,13 +273,14 @@ function flash(p, text) {
   p.flashEl.classList.add('on');
 }
 
-/** Resolves when any player presses A or Start, the button is clicked, or time runs out. */
-function waitForContinue(button, ms = Infinity) {
+/** Resolves when any player presses one of `buttons`, the button is clicked, or time runs out. `tick` gets the seconds left. */
+function waitForContinue(button, ms = Infinity, { buttons = CONFIRM | BIT.start, tick } = {}) {
   return new Promise((resolve) => {
     const started = performance.now();
-    presses.poll();
+    presses.reset();
     const timer = setInterval(() => {
-      const hit = [...presses.poll()].some(([d, m]) => players.some((p) => p.device === d) && m & (BIT.a | BIT.start));
+      const hit = [...presses.poll()].some(([d, m]) => players.some((p) => p.device === d) && m & buttons);
+      tick?.(Math.max(1, Math.ceil((ms - (performance.now() - started)) / 1000)));
       if (hit || performance.now() - started > ms) done();
     }, 30);
     const done = () => { clearInterval(timer); resolve(); };
@@ -240,27 +288,65 @@ function waitForContinue(button, ms = Infinity) {
   });
 }
 
+/** Lets any player work the buttons on the card. Returns a function that stops it. */
+function steerCard() {
+  presses.reset();
+  const timer = setInterval(() => {
+    for (const [device, mask] of presses.poll()) {
+      if (!players.some((p) => p.device === device)) continue;
+      if (mask & BIT.start) $('card').querySelector('.primary').click();
+      else steer($('card'), mask);
+    }
+  }, 30);
+  return () => clearInterval(timer);
+}
+
+/** Resolves to whichever of these buttons on the card gets pressed. */
+function choose(...buttons) {
+  buttons[0].focus();
+  document.documentElement.classList.add('steering');
+  return new Promise((resolve) => {
+    const stop = steerCard();
+    for (const button of buttons) button.onclick = () => { stop(); resolve(button); };
+  });
+}
+
+/** A bar that empties while the players wait. */
+function timeBar(ms) {
+  const bar = el('div', { className: 'timebar' });
+  bar.style.animationDuration = `${ms}ms`;
+  return bar;
+}
+// a key that was already down when a card came up shouldn't press its buttons
+$('card').addEventListener('keydown', (e) => { if (e.repeat && e.code === 'Enter') e.preventDefault(); });
+const sayTime = (pitch, seconds) => { if ($('sound').value !== 'off') beep(pitch, seconds); };
+
 /** @param only a single level to try out, instead of a rotation */
 async function playMatch(only) {
   if (!lobbyOpen) return;
+  if (!players.length || !(only || playable().length)) return drawLobby(); // someone unplugged as Start was pressed
   lobbyOpen = false;
   startAudio().catch(() => {});
   const seconds = Number($('seconds').value);
-  const rotation = only ? [only] : buildRotation(playable(), Number($('rounds').value));
   $('lobby').hidden = true;
   $('stage').hidden = false;
   try {
-    showCard(el('h2', { textContent: 'Plugging in' }));
-    for (const p of players) {
-      p.console ??= new Console();
-      for (const system of new Set(rotation.map((c) => c.system))) await p.console.prepare(system); // so no round has to wait
-      p.total = 0;
+    let again = true;
+    while (again) {
+      const rotation = only ? [only] : buildRotation(playable(), Number($('rounds').value));
+      history = [];
+      showCard(el('h2', { textContent: 'Plugging in' }));
+      for (const p of players) {
+        p.console ??= new Console();
+        for (const system of new Set(rotation.map((c) => c.system))) await p.console.prepare(system); // so no round has to wait
+        p.total = 0;
+      }
+      let finished = true;
+      for (let i = 0; i < rotation.length && finished; i++) {
+        finished = await playRound(rotation[i], i, rotation.length, seconds, rotation[i + 1], only && 'Back to lobby');
+      }
+      again = finished && !only && await showFinal();
     }
-    let finished = true;
-    for (let i = 0; i < rotation.length && finished; i++) {
-      finished = await playRound(rotation[i], i, rotation.length, seconds, rotation[i + 1], only && 'Back to lobby');
-    }
-    if (finished && !only) await showFinal();
   } catch (e) {
     console.error(e);
     const back = el('button', { className: 'primary', textContent: 'Back to lobby' });
@@ -277,11 +363,12 @@ async function playMatch(only) {
 }
 
 /** Returns false if the match was quit. */
-async function playRound(challenge, index, count, seconds, next, after = index + 1 === count ? 'Final standings' : 'Next game') {
+async function playRound(challenge, index, count, seconds, next, after = next ? `Next: ${next.group}` : 'Final standings') {
   const { group, title, goal } = challenge;
   $('bar-game').textContent = `${group}: ${title}`;
   $('bar-goal').textContent = goal;
   $('bar-round').textContent = `Round ${index + 1} of ${count}`;
+  $('bar-strip').replaceChildren(roundStrip(count, index));
   $('clock').textContent = seconds;
   $('clock').classList.remove('low');
 
@@ -298,17 +385,50 @@ async function playRound(challenge, index, count, seconds, next, after = index +
       drawHud(p);
     }
   }
-  const counter = el('div', { className: 'count' });
-  const level = challenge.difficulty ?? 2;
-  showCard(el('h3', { textContent: group }), el('h2', { textContent: title }),
-    el('span', { className: `level level-${level}`, textContent: LEVELS[level] }), el('p', { textContent: goal }), counter);
   if (next) Promise.all([fetchRom(next.rom), fetchState(next.id)]).catch(() => {}); // warm the cache
-  for (const n of [3, 2, 1]) { counter.textContent = n; await wait(800); }
+  await showBriefing(challenge, index, count);
+  const counter = el('div', { className: 'count' });
+  showCard(counter);
+  $('card').classList.add('clear'); // the screens show through, so everyone can find theirs
+  for (const n of [3, 2, 1]) { counter.textContent = n; sayTime(440); await wait(800); }
+  sayTime(880, 0.3);
   $('card').hidden = true;
 
   if (!await runRound(challenge, state, seconds)) return false;
-  await showResults(challenge, after);
+  sayTime(330, 0.5);
+  await showResults(challenge, after, index, count);
   return true;
+}
+
+const BRIEFING = 5000;
+/** What the game is, what pays, which buttons matter and who sits where. */
+async function showBriefing({ group, title, goal, difficulty }, index, count) {
+  const skip = el('button', { textContent: 'Skip (Start)' });
+  const named = new Set(goal.match(/\b[ABXY]\b/g));
+  const detail = el('div', { className: 'brief' });
+  if (named.size) detail.append(buttonMap(named));
+  if (players.length > 1) detail.append(seatMap());
+  showCard(el('p', { textContent: `Round ${index + 1} of ${count}` }), el('h2', { textContent: group }),
+    el('h3', {}, title, el('span', { className: 'level', textContent: LEVELS[difficulty ?? 2] })),
+    el('p', { className: 'goal', textContent: goal }), detail, timeBar(BRIEFING), skip);
+  await waitForContinue(skip, BRIEFING, { buttons: BIT.start }); // not A or B: people mash those
+}
+
+/** Where the named buttons are, since the letters printed on controllers differ. Keys too, if someone's on the keyboard. */
+function buttonMap(named) {
+  const keys = players.some((p) => p.device === 'keyboard') ? { B: 'Z', A: 'X', Y: 'A', X: 'S' } : {};
+  const map = el('div', { className: 'pad', role: 'img', ariaLabel: `Buttons used: ${[...named].join(', ')}` },
+    ...['X', 'Y', 'A', 'B'].map((b) => el('span', { className: `pad-${b}${named.has(b) ? ' used' : ''}`, textContent: b })));
+  const hint = [...named].filter((b) => keys[b]).map((b) => `${b} is ${keys[b]}`).join(', ');
+  return el('figure', {}, map, el('figcaption', { textContent: hint ? `On the keyboard: ${hint}` : 'By position on your controller' }));
+}
+
+/** The screens as they're laid out behind the card, with who is at each. */
+function seatMap() {
+  const map = el('div', { className: 'seatmap' }, ...tables.map((t) => el('div', {}, ...t.seats.map(({ player, name }) =>
+    el('span', {}, plate(players.indexOf(player)), name ?? '')))));
+  map.dataset.count = tables.length;
+  return el('figure', {}, map, el('figcaption', { textContent: 'Who plays where' }));
 }
 
 function drawHud(p) {
@@ -319,15 +439,43 @@ function drawHud(p) {
   p.nameEl.lastChild.textContent = [p.seatName, deaths && `${deaths} ${deaths === 1 ? 'retry' : 'retries'}`].filter(Boolean).join(', ');
 }
 
+/** Marks whoever has the most points right now. */
+function drawLead() {
+  const top = Math.max(...players.map((p) => p.keeper.points));
+  for (const p of players) p.hud.classList.toggle('lead', players.length > 1 && top > 0 && p.keeper.points === top);
+}
+
 function runRound(challenge, state, seconds) {
   const pressed = playerButtons(challenge);
   const { fps } = tables[0].console.emu;
   const total = Math.round(seconds * fps);
   let frames = 0;
   let paused = false;
+  let stopSteering = () => {};
+  const unpause = () => {
+    stopSteering();
+    const devices = readDevices();
+    for (const p of players) p.ignored = devices.get(p.device) ?? 0; // what's held is for the menu, not the game
+    paused = false;
+    $('card').hidden = true;
+  };
+  for (const p of players) Object.assign(p, { ignored: 0, choosing: false, tapping: 0 });
+  /**
+   * What a player's buttons mean to the game. Select waits until it's let go, then counts as a tap,
+   * because holding it might be the start of a pause.
+   */
+  const heldBy = (p, devices) => {
+    const all = devices.get(p.device);
+    p.ignored &= all;
+    const held = all & ~p.ignored;
+    if (held & BIT.select) p.choosing = true;
+    else if (p.choosing) { p.choosing = false; p.tapping = 6; }
+    return (held & ~BIT.select) | (p.tapping > 0 && p.tapping-- ? BIT.select : 0);
+  };
   return new Promise((resolve, reject) => {
     const finish = (completed) => {
       stop();
+      stopSteering();
       removeEventListener('keydown', onKey);
       resolve(completed);
     };
@@ -335,14 +483,16 @@ function runRound(challenge, state, seconds) {
       paused = true;
       const resume = el('button', { className: 'primary', textContent: 'Resume' });
       const quit = el('button', { textContent: 'Quit to lobby' });
-      resume.onclick = () => { paused = false; $('card').hidden = true; };
+      resume.onclick = unpause;
       quit.onclick = () => finish(false);
       showCard(el('h2', { textContent: heading }), el('p', { textContent: detail }), el('div', { className: 'actions' }, resume, quit));
       resume.focus();
+      document.documentElement.classList.add('steering');
+      stopSteering = steerCard();
     };
     const onKey = (e) => {
-      if (e.code !== 'Escape') return;
-      if (paused) { paused = false; $('card').hidden = true; } else pause('Paused', 'Press Escape to resume.');
+      if (e.code !== 'Escape' || e.repeat) return;
+      if (paused) unpause(); else pause('Paused', 'The clock has stopped.');
     };
     addEventListener('keydown', onKey);
 
@@ -352,10 +502,17 @@ function runRound(challenge, state, seconds) {
         const devices = readDevices();
         const missing = players.findIndex((p) => !isBot(p) && !devices.has(p.device));
         if (missing >= 0) return pause(`Player ${missing + 1} unplugged`, 'Reconnect the controller, press a button on it, then resume.');
+        for (const p of players) {
+          if (isBot(p)) continue;
+          p.held = heldBy(p, devices);
+          if (!p.choosing || !(p.held & BIT.start)) continue;
+          p.choosing = false;
+          return pause('Paused', `Player ${players.indexOf(p) + 1} stopped the clock.`);
+        }
         for (const t of tables) {
           const inputs = [];
           for (const { player: p, pad, bot } of t.seats) {
-            inputs[pad - 1] = pressed(!p || isBot(p) ? bot() : devices.get(p.device));
+            inputs[pad - 1] = pressed(!p || isBot(p) ? bot() : p.held);
           }
           t.console.frame(inputs);
           const { ram } = t.console.emu;
@@ -384,17 +541,37 @@ function runRound(challenge, state, seconds) {
       }
       for (const t of tables) t.console.draw();
       for (const p of players) drawHud(p);
+      drawLead();
     }, fps);
   });
 }
 
-function board(rows) {
-  return el('ol', { className: 'board' }, ...rows.map(({ player, place, detail, value }) => {
-    const li = el('li', {}, el('span', { textContent: place }), el('span', { textContent: `Player ${player + 1}` }),
-      el('small', { textContent: detail }), el('span', { textContent: value }));
+/** The standings, one row a player. `cells` are the columns after the name, matching `heads`. */
+function board(heads, rows) {
+  const list = el('ol', {}, ...rows.map(({ player, place, cells }) => {
+    const li = el('li', {}, el('span', { className: 'place', textContent: place }),
+      el('span', { className: 'who' }, plate(player), el('small', { textContent: isBot(players[player]) ? 'Computer' : '' })),
+      ...cells.map((text) => el('span', { textContent: text })));
     li.style.setProperty('--c', COLORS[player]);
     return li;
   }));
+  const top = el('div', { className: 'heads' }, ...['', '', ...heads].map((textContent) => el('span', { textContent })));
+  const node = el('div', { className: 'board' }, top, list);
+  node.style.setProperty('--cells', heads.length);
+  return node;
+}
+
+/** Slides the rows of a board into a new order. `order` has the row numbers, best first. */
+function reorder(list, order, placeOf) {
+  const rows = [...list.children];
+  const before = rows.map((r) => r.getBoundingClientRect().top);
+  list.append(...order.map((i) => rows[i]));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  rows.forEach((row, i) => {
+    row.querySelector('.place').textContent = placeOf(i);
+    const moved = before[i] - row.getBoundingClientRect().top;
+    if (moved && !still) row.animate([{ transform: `translateY(${moved}px)` }, { transform: 'none' }], { duration: 450, easing: 'ease-in-out' });
+  });
 }
 
 /** Best scores are kept per level and round length. */
@@ -406,35 +583,69 @@ function personalBest(challenge, score) {
 }
 
 /** @param after what the button to move on says */
-async function showResults(challenge, after) {
+async function showResults(challenge, after, index, count) {
   const scores = players.map((p) => p.keeper.points);
   const top = Math.max(...scores);
-  const oldBest = challenge.seats || players.some((p) => isBot(p)) ? 0 : personalBest(challenge, top);
-  const points = roundPoints(scores, players.length === 1 ? oldBest : 0);
+  const solo = players.length === 1;
+  const tracked = !challenge.seats && !players.some((p) => isBot(p));
+  const oldBest = tracked ? personalBest(challenge, top) : 0;
+  const points = roundPoints(scores, solo ? oldBest : 0);
   players.forEach((p, i) => { p.total += points[i]; });
   const place = places(scores);
+  history[index] = top > 0 ? players.map((_, i) => i).filter((i) => scores[i] === top && (!solo || top > oldBest)) : [];
+  $('bar-strip').replaceChildren(roundStrip(count, index));
+
   const rows = players.map((p, i) => ({
-    player: i, place: place[i], detail: `${scores[i].toLocaleString()} in game`, value: `+${points[i]}`,
+    player: i, place: place[i], cells: [scores[i].toLocaleString(), `+${points[i].toLocaleString()}`, p.total.toLocaleString()],
   })).sort((a, b) => a.place - b.place);
+  const standings = board(['Score', 'Earned', 'Total'], rows);
   const go = el('button', { className: 'primary', textContent: after });
-  const best = oldBest && top > oldBest ? `New record. The old best was ${oldBest.toLocaleString()}.`
-    : oldBest ? `Best so far: ${oldBest.toLocaleString()}` : '';
-  showCard(el('h2', { textContent: 'Time!' }), board(rows), el('p', { textContent: best }), go);
+  const number = (n) => n.toLocaleString();
+  const best = !tracked || !top && !oldBest ? ''
+    : !oldBest ? 'First record on this level. Next time, that is the score to beat.'
+    : top > oldBest ? `New record, ${number(top - oldBest)} better than the old best of ${number(oldBest)}.`
+    : top === oldBest ? `Level with the best so far: ${number(oldBest)}.`
+    : `${number(oldBest - top)} short of the best so far, ${number(oldBest)}.`;
+  const rule = index === 0 && !solo ? 'The best score earns 1,000. Half of it earns 500.' : '';
+  const title = el('h2', { textContent: `Round ${index + 1} complete` });
+  const STAY = 9000;
+  showCard(title, standings, el('p', { textContent: [best, rule].filter(Boolean).join(' ') }), timeBar(900 + STAY), go);
+  const later = !solo && index > 0 && setTimeout(() => {
+    const totals = players.map((p) => p.total);
+    const overall = places(totals);
+    title.textContent = 'Standings';
+    const order = rows.map((_, i) => i).sort((a, b) => overall[rows[a].player] - overall[rows[b].player]);
+    reorder(standings.querySelector('ol'), order, (i) => overall[rows[i].player]);
+  }, 2000);
   await wait(900); // so mashing doesn't skip the scores
-  await waitForContinue(go, 9000);
+  await waitForContinue(go, STAY, { tick: (left) => { go.textContent = `${after} (${left})`; } });
+  clearTimeout(later);
 }
 
+/** Returns true for a rematch. */
 async function showFinal() {
-  const place = places(players.map((p) => p.total));
-  const rows = players.map((p, i) => ({ player: i, place: place[i], detail: 'points', value: p.total.toLocaleString() }))
+  const totals = players.map((p) => p.total);
+  const place = places(totals);
+  const won = roundsWon(history, players.length);
+  const rows = players.map((p, i) => ({ player: i, place: place[i], cells: [won[i], p.total.toLocaleString()] }))
     .sort((a, b) => a.place - b.place);
   const winners = rows.filter((r) => r.place === 1);
-  const heading = players.length === 1 ? 'Rotation complete'
-    : winners.length > 1 ? 'It\'s a tie' : `Player ${winners[0].player + 1} wins`;
-  const back = el('button', { className: 'primary', textContent: 'Back to lobby' });
-  showCard(el('h2', { textContent: heading }), board(rows), back);
-  await wait(900);
-  await waitForContinue(back);
+  const solo = players.length === 1;
+  const runnerUp = rows.find((r) => r.place > 1);
+  const margin = runnerUp ? totals[winners[0].player] - totals[runnerUp.player] : 0;
+  const heading = el('h2', { className: 'champion' });
+  if (solo) heading.textContent = `${totals[0].toLocaleString()} points`;
+  else heading.append(...winners.map((r) => plate(r.player)), winners.length > 1 ? 'tie' : 'wins');
+  const bests = solo && !isBot(players[0]);
+  const detail = solo ? (bests ? `Out of a possible ${(1000 * history.length).toLocaleString()}, measured against your own bests.` : '')
+    : winners.length > 1 ? 'Nothing between them.' : `By ${margin.toLocaleString()} ${margin === 1 ? 'point' : 'points'}.`;
+  const again = el('button', { className: 'primary', textContent: 'Rematch' });
+  const back = el('button', { textContent: 'Back to lobby' });
+  const actions = el('div', { className: 'actions' }, again, back);
+  showCard(roundStrip(history.length), heading, el('p', { textContent: detail }), board([bests ? 'Records' : 'Rounds won', 'Total'], rows), actions);
+  $('card').classList.add('finale');
+  await wait(1800); // the reveal, and so mashing doesn't skip it
+  return await choose(again, back) === again;
 }
 
 drawLobby();

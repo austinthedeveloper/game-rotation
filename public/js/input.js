@@ -16,9 +16,9 @@ let keyboard = 0;
 const typing = (e) => e.target.closest?.('input, select, textarea');
 addEventListener('keydown', (e) => {
   if (!(e.code in KEYS) || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Enter' && e.target.closest?.('button, a, summary')) return; // it presses that instead
   keyboard |= BIT[KEYS[e.code]];
-  // let Enter still activate a focused button
-  if (!(e.code === 'Enter' && e.target.closest?.('button, a'))) e.preventDefault();
+  e.preventDefault();
 });
 addEventListener('keyup', (e) => { if (e.code in KEYS) keyboard &= ~BIT[KEYS[e.code]]; });
 addEventListener('blur', () => { keyboard = 0; });
@@ -45,13 +45,26 @@ export function deviceName(id) {
   return id === 'keyboard' ? 'Keyboard' : `Controller ${Number(id.slice(3)) + 1}`;
 }
 
-/** Tracks which buttons were newly pressed since the last call. */
+const WAYS = BIT.up | BIT.down | BIT.left | BIT.right;
+
+/** Tracks which buttons were newly pressed since the last call. A direction that's held counts again and again. */
 export class Presses {
   #last = new Map();
+  #again = new Map(); // device -> when its held direction next counts
+  /** Ignores everything held right now until it's let go. */
+  reset() { this.#last = readDevices(); this.#again.clear(); }
   poll() {
     const devices = readDevices();
     const pressed = new Map();
-    for (const [id, mask] of devices) pressed.set(id, mask & ~(this.#last.get(id) ?? mask));
+    const now = performance.now();
+    for (const [id, mask] of devices) {
+      const last = this.#last.get(id) ?? mask;
+      let hits = mask & ~last;
+      const way = mask & WAYS;
+      if (way !== (last & WAYS)) this.#again.set(id, now + 400);
+      else if (now >= (this.#again.get(id) ?? Infinity)) { hits |= way; this.#again.set(id, now + 110); }
+      pressed.set(id, hits);
+    }
     this.#last = devices;
     return pressed;
   }

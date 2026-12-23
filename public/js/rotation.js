@@ -38,6 +38,11 @@ export function places(totals) {
   return totals.map((t) => 1 + totals.filter((o) => o > t).length);
 }
 
+/** How many rounds each player won. `history` has the winners of each round; a shared win counts for everyone in it. */
+export function roundsWon(history, count) {
+  return Array.from({ length: count }, (_, i) => history.filter((winners) => winners.includes(i)).length);
+}
+
 /** Whether a challenge can be played by this many people. Shared-screen ones need the right number of seats. */
 export function fits(challenge, players) {
   if (!challenge.seats) return true;
