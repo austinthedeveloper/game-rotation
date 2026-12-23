@@ -8,8 +8,8 @@ Goal: SNES, Genesis and early-90s arcade games in one rotation. **While playing,
 |---|---|---|---|
 | Emulator | snes9x | Genesis Plus GX | FinalBurn Neo |
 | Ready to use? | Yes | Yes: `romdev-core-gpgx`, same family as our SNES package | No: we have to build it |
-| Tried in our code? | Yes | Yes, with a tiny test program: runs, memory can be read, save states work | No |
-| Game files | `.sfc`, `.smc` | `.md`, `.gen`, `.bin` | `.zip` sets, kept zipped |
+| Tried in our code? | Yes | Yes: 11 real games start and play at about 9 times full speed or more, one at a time | No |
+| Game files | `.sfc`, `.smc` | `.md`, `.gen`, `.bin`, `.smd` | `.zip` sets, kept zipped |
 | Frames per second | 60.10 | 59.92 | Differs per game |
 | Sound rate | 32040 Hz | 44100 Hz | To be measured |
 | Players on one screen | Up to 5 | 2, or more with an adapter in some games | Up to 4, one input each |
@@ -51,7 +51,11 @@ games/
   arcade/
 ```
 
-The file ending says which system a game is for. `.bin` is unclear, so check for the word `SEGA` inside the file. A `.zip` counts as arcade.
+The file ending says which system a game is for. `.bin` is unclear, so check for the word `SEGA` inside the file.
+
+Games can stay zipped. Look inside the zip: one SNES or Genesis file means that system, and a set of chip files means arcade. Recognise a game by the unzipped content, so zipped and unzipped copies count as the same game.
+
+Genesis `.smd` files have a 512-byte header and shuffled bytes. Turn them into the plain form first, so the same game matches in either format.
 
 SNES and Genesis games are recognised by content, so names don't matter. Arcade sets are different: the emulator finds a game by its zip name (`tmnt.zip`), and re-zipping changes the file. Recognise them by the checksums of the files inside, and hand the emulator the name it expects. Say clearly when a set is for another version or a parent set is missing, since this is the most likely thing to go wrong for someone setting up.
 
@@ -70,7 +74,7 @@ Each step ends with every existing level still working.
 ### 2. Genesis
 
 - Add the emulator package and the `genesis` system.
-- Make levels for two or three games, including one two-player beat-'em-up such as Streets of Rage 2 or Golden Axe.
+- Make levels for two or three games, including Golden Axe for two players.
 - Teach the `add-challenge` skill about Genesis.
 
 **Done when** a mixed SNES and Genesis match plays with no visible or audible seam.
@@ -96,10 +100,10 @@ This is the riskiest part, so do it as a small trial before building on it.
 - **Arcade, up to 4 players:** Teenage Mutant Ninja Turtles, Turtles in Time, The Simpsons, X-Men, Captain Commando
 - **Arcade, up to 3 players:** Cadillacs and Dinosaurs, Knights of the Round, Alien vs. Predator
 - **Arcade, 2 players:** Final Fight, The Punisher
-- **Genesis:** Streets of Rage 2, Golden Axe, Sonic the Hedgehog 2, Gunstar Heroes
+- **Genesis (already in the games folder):** Golden Axe 1 to 3, Altered Beast, Sonic 1 to 3, Sonic Spinball, Sonic 3D Blast, Animaniacs, Arcade Classics
 
 ## Still open
 
-- How well Genesis runs with real games, and its sound. Only a test program was tried.
+- How Genesis games sound, and how fast four run side by side in the browser.
 - Speed with four arcade games side by side on the computer used for parties.
 - Whether every wanted arcade game exposes its score.
