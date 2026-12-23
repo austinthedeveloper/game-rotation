@@ -72,3 +72,7 @@ Built-in starting points are stored as controller inputs, and replayed on your o
 play them, and `node scripts/controllers.js` checks that every player on a shared screen is in control.
 
 The snes9x core is licensed for **non-commercial use only**.
+
+## Plans
+
+[Genesis and arcade games](docs/more-systems.md)
