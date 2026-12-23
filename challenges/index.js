@@ -12,8 +12,9 @@
 //   winText   shown on a win, instead of "Cleared!"
 //   bot       how computer players behave here, if the usual run-right-and-mash won't do (public/js/bot.js)
 //   firmware  chip data the cartridge needs, see firmware/README.md
-// Ratings are in difficulty.js, and how much to turn each game up or down is in volume.js.
+// Ratings are in difficulty.js, kinds of game in categories.js, and how much to turn each game up or down is in volume.js.
 import fs from 'node:fs';
+import { categoriesOf } from './categories.js';
 import { difficulty } from './difficulty.js';
 import { volume } from './volume.js';
 
@@ -22,4 +23,4 @@ const files = fs.readdirSync(folder).filter((f) => f.endsWith('.js')).sort();
 const games = await Promise.all(files.map((f) => import(new URL(f, folder))));
 
 export default games.flatMap((g) => g.default)
-  .map((c) => ({ system: 'snes', ...c, difficulty: difficulty[c.id], volume: volume[c.rom] }));
+  .map((c) => ({ system: 'snes', ...c, categories: categoriesOf(c), difficulty: difficulty[c.id], volume: volume[c.rom] }));

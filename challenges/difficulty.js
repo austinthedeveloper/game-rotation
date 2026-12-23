@@ -19,10 +19,8 @@ const MEDIUM = `
   sonic2versus-mystic-cave sonic2versus-casino-night sonic3versus-chrome-gadget sonic3versus-endless-mine
   spinball-lava-powerhouse spinball-machine classics-centipede classics-missiles-steady
   goldenaxe1-forest goldenaxe1-hillside goldenaxe1-stage-3 goldenaxe1-forest-team goldenaxe1-hillside-team goldenaxe1-stage-3-team
-  goldenaxe1-stage-5-team goldenaxe1-duel goldenaxe2-village goldenaxe2-cave goldenaxe2-ruins goldenaxe2-village-team goldenaxe2-cave-team
-  goldenaxe2-ruins-team goldenaxe2-gate-team goldenaxe2-duel goldenaxe3-wasteland goldenaxe3-wasteland-team
-  goldenaxe3-duel-wasteland goldenaxe3-duel-cavern goldenaxe3-duel-sky goldenaxe3-duel-lakeside
-  beast-graveyard beast-graveyard-team beast-swamp beast-swamp-team beast-palace-team beast-city-team
+  goldenaxe1-stage-5-team goldenaxe2-village goldenaxe2-cave goldenaxe2-ruins goldenaxe2-village-team goldenaxe2-cave-team
+  goldenaxe2-ruins-team goldenaxe2-gate-team goldenaxe3-wasteland goldenaxe3-wasteland-team  beast-graveyard beast-graveyard-team beast-swamp beast-swamp-team beast-palace-team beast-city-team
   smb1-2-2 smb1-3-1 smb1-4-1 smb1-5-1 smw-sky smw-bridge smw-forest smw-sea smw-logs smw-rhino smw-volcano
   rtype-launch gradius-launch empire-speeder empire-speeder-3d ninjaboy-brawl
   finalfight-slums finalfight-hideout finalfight-subway zelda-house zelda-sanctuary

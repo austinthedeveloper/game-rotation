@@ -5,6 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { Worker } from 'node:worker_threads';
 import builtIn from '../challenges/index.js';
+import { CATEGORIES, categoriesOf } from '../challenges/categories.js';
 import { ROOT, coreVersion, readFirmware } from './cores.js';
 import { findGames, readGame } from './games.js';
 
@@ -55,7 +56,8 @@ export class Library {
   custom() {
     return fs.readdirSync(CUSTOM).filter((f) => f.endsWith('.json')).flatMap((f) => {
       try {
-        return [{ system: 'snes', ...JSON.parse(fs.readFileSync(path.join(CUSTOM, f), 'utf8')), custom: true }];
+        const challenge = { system: 'snes', ...JSON.parse(fs.readFileSync(path.join(CUSTOM, f), 'utf8')), custom: true };
+        return [{ ...challenge, categories: categoriesOf(challenge) }];
       } catch (e) {
         console.warn(`Skipping unreadable challenge data/custom/${f}: ${e.message}`);
         return [];
@@ -86,6 +88,7 @@ export class Library {
     return {
       roms: roms.map(({ id, system, name }) => ({ id, system, name, challenges: challenges.filter((c) => c.rom === id).length })),
       challenges,
+      categories: CATEGORIES,
     };
   }
 

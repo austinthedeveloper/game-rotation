@@ -21,6 +21,8 @@
       <select id="seconds"><option value="20">20 seconds</option><option value="45" selected>45 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option></select></label>
     <label>Difficulty
       <select id="difficulty"><option value="123">Any</option><option value="1">Easy</option><option value="12">Easy and medium</option><option value="23">Medium and hard</option></select></label>
+    <label>Category
+      <select id="category"><option value="">Any</option></select></label>
     <label>Sound
       <select id="sound"><option value="mix">Everyone</option><option value="p1">Player 1 only</option><option value="off">Off</option></select></label>
     <button id="start" class="primary" disabled>Start</button>
@@ -30,6 +32,11 @@
     <h2>In the rotation</h2>
     <p class="note">Untick a game to leave it out.</p>
     <ul id="games"></ul>
+    <details id="test">
+      <summary>Test one level</summary>
+      <p class="note">Ignores the settings above except round length and sound. With nobody joined, you play on the keyboard, and computers fill any seats a level needs.</p>
+      <div class="tools"><select id="test-level" aria-label="Level to test"></select><button id="test-play">Play this level</button></div>
+    </details>
     <a href="/studio.html">Add a challenge in the studio</a>
   </section>
 </main>

@@ -15,14 +15,6 @@ const team = (names, xs, lives, damage, offset) => ({
     pad: i + 1, name, dead: { ...byte(lives[i]), in: [0] }, damage: { ...damage, near: { own: xs[i], others: [xs[1 - i]], offset } },
   })),
 });
-/** Two players against each other. */
-const duel = (names, hp, scale, dead = hp) => ({
-  goal: 'Damage scores. Knock them out for a bonus', pads: 2, pairs: true, winBonus: 1000,
-  seats: names.map((name, i) => ({
-    pad: i + 1, name, damage: { addrs: [hp[1 - i]], scale }, dead: { ...byte(dead[i]), in: [0] }, win: { ...byte(dead[1 - i]), in: [0] },
-  })),
-});
-
 // Golden Axe: whoever presses Start at the logo decides between one player and two
 const ONE = '564e51f6b7fe5281f281d5fcb66767ab83ecf7b9';
 const oneHits = { addrs: slots('d164', 0x80), scale: 25 };
@@ -57,15 +49,6 @@ const twoTeam = (id, title, stage) => ({
 // Golden Axe III
 const THREE = 'cd9ecc1df4e01d69af9bebcf45bbd944f1b17f9f';
 const threeHits = { addrs: slots('cba6', 0x160, 6), scale: 25 };
-/** `right` is steps along the map of arenas. */
-const threeDuel = (id, title, right) => ({
-  ...axe, id: `goldenaxe3-duel-${id}`, rom: THREE, group: 'Golden Axe III: Duel', title: `Kain vs Sarah, ${title}`,
-  setup: [
-    '1000 6:start 90 6:start 100 6:down 30 6:down 30 6:start 200 6:start 200', { input: '6:start 100', pads: [2] }, '200',
-    both('6:start 100'), `300 ${'6:right 30 '.repeat(right)}`, both('6:start 100'), '300',
-  ],
-  ...duel(['Kain', 'Sarah'], ['c8e7', 'ca47'], 15),
-});
 
 export default [
   one('forest', 'The Forest', 0),
@@ -78,11 +61,6 @@ export default [
   oneTeam('hillside', 'The Hillside', 1),
   oneTeam('stage-3', 'Stage 3', 2),
   oneTeam('stage-5', 'Stage 5', 4),
-  {
-    ...axe, id: 'goldenaxe1-duel', rom: ONE, group: 'Golden Axe: Duel', title: 'Ax Battler vs Gilius',
-    setup: [...oneMenu, '6:down 30 6:down 30 6:start 200', both('6:start 150'), both('6:b 780')],
-    ...duel(['Ax Battler', 'Gilius'], ['fe7e', 'fe8e'], 10),
-  },
   two('village', 'The Village', 0),
   two('cave', 'The Cave', 1),
   two('ruins', 'The Ruins', 2),
@@ -94,11 +72,6 @@ export default [
   twoTeam('ruins', 'The Ruins', 2),
   twoTeam('gate', 'The Castle Gate', 4),
   {
-    ...axe, id: 'goldenaxe2-duel', rom: TWO, group: 'Golden Axe II: Duel', title: 'Ax Battler vs Tyris',
-    setup: ['1000 6:start 120 6:down 30 6:start 120 6:down 30 6:start 100', both('6:start 60'), '300', both('6:start 60'), '360'],
-    ...duel(['Ax Battler', 'Tyris'], ['083f', '08e3'], 10, ['083e', '08e2']),
-  },
-  {
     ...axe, id: 'goldenaxe3-wasteland', rom: THREE, group: 'Golden Axe III', title: 'The Wasteland', goal: GOAL,
     setup: ['1100 6:start 120 6:start 200 6:start 200 5*(60 6:start) 5*(60 6:b) 60'],
     damage: threeHits, lives: byte('c8e0'),
@@ -108,8 +81,4 @@ export default [
     setup: ['1000 6:start 90 6:start 100 6:down 30 6:start 200', both('6:start 100'), '300', both('6:start 100'), '650'],
     ...team(['Kain', 'Sarah'], ['c7fc', 'c95c'], ['c8e0', 'ca40'], threeHits, -0xea),
   },
-  threeDuel('wasteland', 'The Wasteland', 0),
-  threeDuel('cavern', 'The Crystal Cavern', 1),
-  threeDuel('sky', 'Above the Clouds', 2),
-  threeDuel('lakeside', 'The Lakeside', 3),
 ];

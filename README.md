@@ -29,13 +29,17 @@ you can start playing with the ones that are ready. Nothing in `games/`, `firmwa
   - 2 to 4 players: **NBA Jam: One Court**, **Super Bomberman: Battle** and **Tiny Toon Wacky Sports: Party**. The computer
     plays any empty spots.
   - 1 on 1: **Mortal Kombat 3: Versus**, **Street Fighter II: Versus**, **Super Mario Kart: Race** and
-    **Super Mario Kart: Battle Mode**, **Golden Axe 1, 2 and 3: Duel**, **Sonic 2 and 3: Versus**, and
+    **Super Mario Kart: Battle Mode**, **Sonic 2 and 3: Versus**, and
     **Arcade Classics: Versus** (Pong and hockey). Three or four players get two screens at once.
   - Two on the same side, scored separately: **Golden Axe 1, 2 and 3: Team** and **Altered Beast: Team**. These also split
     into two screens.
   - 2 players only: **Super Bomberman: Co-op** and **Donkey Kong Country 1, 2 and 3: Team**, where you play one Kong each and
     Select tags your partner in.
 - **Difficulty** limits the match to easy, medium or hard levels. Ratings live in `challenges/difficulty.js`.
+- **Category** limits it to one kind of game, such as racing or platformers. **Multiplayer** means the shared-screen rounds.
+  A game can be in several: the list is `challenges/categories.js`.
+- To try one level over and over, open **Test one level** at the bottom of the lobby. A link can pick it for you:
+  http://localhost:4646/?level=beast-swamp. Level names for the link are the `id`s in `challenges/games/`.
 - `npm start` on another port: set the `PORT` environment variable.
 
 ## Scoring
@@ -70,7 +74,7 @@ covered in Earthworm Jim and Animaniacs. The Sonic games pay for new ground on t
 | Emulators: snes9x and Genesis Plus GX libretro cores in WebAssembly, one of each per player | `public/js/emulator.js` |
 | What differs between consoles | `public/js/systems.js` |
 | Challenge format, score reading, level setup | `public/js/challenge.js` |
-| Built-in challenges, their difficulty and loudness | `challenges/` |
+| Built-in challenges, their difficulty, categories and loudness | `challenges/` |
 | Rotation and points rules | `public/js/rotation.js` |
 | Match flow and lobby | `public/js/game.js` |
 | Local server, start-state builder | `server.js`, `server/` |

@@ -40,6 +40,10 @@ button.primary { background: var(--p3); border-color: var(--p3); color: #221a00;
 .shelf label { flex: 1; display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .shelf input { width: 20px; height: 20px; margin: 0; accent-color: var(--p3); }
 .shelf .off label { color: var(--dim); text-decoration: line-through; }
+.shelf small { font-size: 13px; color: var(--dim); }
+.shelf details { margin-top: 24px; }
+.shelf summary { font: 700 18px var(--display); cursor: pointer; }
+#test-level { max-width: 100%; }
 .shelf a { display: inline-block; margin-top: 16px; }
 
 /* stage */

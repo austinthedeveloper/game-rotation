@@ -56,6 +56,7 @@ Start, waits, taps Start eight more times, then runs right holding B. Holding a 
 5. **Write the file**, `challenges/games/<game>.js`. It's loaded automatically. Use one builder function per game, then a
    short list. Block Start (and Select) where they open a menu that could quit. End the setup just as the player gets control.
 6. **Rate every id** in `challenges/difficulty.js`, for a beginner or a child. The tests insist on it.
+   A new game also needs a line in `challenges/categories.js`.
 7. **Measure the loudness** of a new game with `volume.js`. The tests insist on this too.
 8. **Verify**, all of it:
    - `build.js` with a sheet: every level starts where its title says, in control, not in a menu or mid-fall.
@@ -63,7 +64,8 @@ Start, waits, taps Start eight more times, then runs right holding B. Holding a 
      No points at all can just mean the bot is stuck, so confirm the score some other way.
    - `controllers.js` for shared screens.
    - `npm test`.
-   - Restart the server, open http://localhost:4646/?bots=2 (then 3 and 4) and play a match. The server only reads
+   - Restart the server and try the level itself: http://localhost:4646/?level=<id> selects it under "Test one level".
+   - Open http://localhost:4646/?bots=2 (then 3 and 4) and play a match. The server only reads
      challenges when it starts.
 9. **Update the README**: the built-in list, and the shared-screen list if there's a new one. Never commit a ROM, chip data or
    anything in `data/`.
@@ -94,4 +96,6 @@ Start, waits, taps Start eight more times, then runs right holding B. Holding a 
 - **A setup works in `explore.js` but not built**: check `pads` is the same in both. It changes the timing.
 - **Points jump at a restart**: the display is being redrawn. Set `maxGain` just above the biggest real award.
 - **The computer player can't play it**: give the challenge a `bot`, like Mario Kart's, which holds the accelerator.
+- **Scrambled graphics after setting a byte**: the game loads that artwork at a certain moment, often when the player appears.
+  Hold the byte from before then (`altered-beast.js`).
 - **Titles**: use the name shown in the game. If you can't confirm one, describe the place, and tell the user.

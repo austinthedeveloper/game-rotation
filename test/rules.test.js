@@ -9,6 +9,7 @@ import { readValue, findValue, playerButtons, ScoreKeeper } from '../public/js/c
 import { parseScript, BIT } from '../public/js/emulator.js';
 import { computerPlayer, seeded } from '../public/js/bot.js';
 import challenges from '../challenges/index.js';
+import { categoriesOf } from '../challenges/categories.js';
 import { Library } from '../server/library.js';
 import { readGame } from '../server/games.js';
 import { volume } from '../challenges/volume.js';
@@ -218,6 +219,15 @@ test('buttons can be swapped and blocked for a game', () => {
   assert.equal(pressed(BIT.b), BIT.a);
   assert.equal(pressed(BIT.y | BIT.left), BIT.b | BIT.left);
   assert.equal(pressed(BIT.start), 0);
+});
+test('every built-in game has known categories, and shared screens are multiplayer', () => {
+  for (const c of challenges) {
+    assert.ok(c.categories.some((name) => name !== 'Multiplayer'), `${c.group} has a category`);
+    assert.equal(c.categories.includes('Multiplayer'), Boolean(c.seats), c.id);
+  }
+  assert.deepEqual(categoriesOf({ group: 'Super Mario Kart: Battle Mode', seats: [] }), ['Multiplayer', 'Racing', 'Party']);
+  assert.deepEqual(categoriesOf({ group: 'Mortal Kombat 3: Versus', seats: [] }), ['Multiplayer', 'Fighting']);
+  assert.deepEqual(categoriesOf({ group: 'My own game' }), []);
 });
 test('every built-in game has a loudness', () => {
   for (const c of challenges) assert.ok(volume[c.rom] >= 0.3 && volume[c.rom] <= 2.5, c.id);
