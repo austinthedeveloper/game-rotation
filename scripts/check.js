@@ -4,7 +4,7 @@
 // Run several shards at once to go faster: 0/3, 1/3 and 2/3.
 import fs from 'node:fs';
 import { boot, challengesFor, Sheet } from './lab.js';
-import { ScoreKeeper, readValue } from '../public/js/challenge.js';
+import { ScoreKeeper, playerButtons, readValue } from '../public/js/challenge.js';
 import { computerPlayer, seeded } from '../public/js/bot.js';
 
 const [out, filter = '', shard = '0/1', seconds = 45] = process.argv.slice(2);
@@ -23,10 +23,11 @@ for (const c of list) {
   const sync = () => keepers.forEach((k) => k.sync(emu.ram));
   sync();
   const bots = seats.map(({ pad }) => computerPlayer({ ...c.bot, random: seeded(pad) }));
+  const pressed = playerButtons(c);
   const frames = seconds * 60;
   const events = [];
   for (let f = 0; f < frames; f++) {
-    seats.forEach(({ pad }, i) => { emu.inputs[pad - 1] = bots[i](); });
+    seats.forEach(({ pad }, i) => { emu.inputs[pad - 1] = pressed(bots[i]()); });
     emu.runFrame();
     const now = keepers.map((k) => k.update(emu.ram));
     if (now.some(Boolean)) { events.push(`${now.join('/')}@${Math.round(f / 60)}s`); emu.loadState(state); sync(); }

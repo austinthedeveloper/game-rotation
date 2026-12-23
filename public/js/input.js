@@ -1,4 +1,4 @@
-// Gamepads and keyboard, exposed as SNES button bitmasks.
+// Gamepads and keyboard, exposed as button bitmasks with SNES names.
 import { BIT } from './emulator.js';
 
 // Standard-mapping gamepad button index -> SNES button, matched by physical position.

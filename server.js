@@ -1,11 +1,13 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { Library, ROOT, readFirmware, readRom } from './server/library.js';
+import { Library } from './server/library.js';
+import { ROOT, coreFolder, readFirmware } from './server/cores.js';
+import { readGame } from './server/games.js';
+import { SYSTEMS } from './public/js/systems.js';
 
 const PORT = Number(process.env.PORT) || 4646;
 const PUBLIC = path.join(ROOT, 'public');
-const CORE = path.join(ROOT, 'node_modules', 'romdev-platform-snes', 'wasm');
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.wasm': 'application/wasm', '.svg': 'image/svg+xml',
@@ -42,7 +44,7 @@ async function handle(req, res) {
   if (req.method !== 'GET' && req.headers.origin !== `http://${req.headers.host}`) return send(res, 403, { error: 'Forbidden' });
 
   const url = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-  const [, area, id] = url.split('/');
+  const [, area, id, file] = url.split('/');
 
   if (req.method === 'GET') {
     if (url === '/api/library') return send(res, 200, library.list());
@@ -51,16 +53,16 @@ async function handle(req, res) {
     }
     if (area === 'rom') {
       const rom = library.roms().find((r) => r.id === id);
-      return rom ? send(res, 200, readRom(rom.file), 'application/octet-stream') : send(res, 404, { error: 'No such ROM' });
+      return rom ? send(res, 200, readGame(rom.file).bytes, 'application/octet-stream') : send(res, 404, { error: 'No such ROM' });
     }
     if (area === 'state') {
       const challenge = library.find(id);
-      const file = challenge && library.stateFile(challenge);
-      return file && fs.existsSync(file)
-        ? send(res, 200, fs.readFileSync(file), 'application/octet-stream')
+      const state = challenge && library.stateFile(challenge);
+      return state && fs.existsSync(state)
+        ? send(res, 200, fs.readFileSync(state), 'application/octet-stream')
         : send(res, 404, { error: 'Start state is not ready' });
     }
-    if (area === 'core') return sendFile(res, CORE, id ?? '');
+    if (area === 'core' && Object.hasOwn(SYSTEMS, id)) return sendFile(res, coreFolder(id), file ?? '');
     return sendFile(res, PUBLIC, url === '/' ? 'index.html' : url);
   }
   if (req.method === 'POST' && url === '/api/custom') {

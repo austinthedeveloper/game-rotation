@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { findValue, readValue } from '../public/js/challenge.js';
 
 const [file, ...pairs] = process.argv.slice(2);
-const SIZE = 0x20000;
+const { size: SIZE } = JSON.parse(fs.readFileSync(`${file}.json`));
 const all = fs.readFileSync(file);
 const tile = (i) => {
   const ram = all.subarray(i * SIZE, (i + 1) * SIZE);

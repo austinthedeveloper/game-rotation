@@ -1,15 +1,15 @@
 // Worker: plays a challenge's setup from power-on and saves where it ends up.
 import fs from 'node:fs';
 import { workerData } from 'node:worker_threads';
-import createCore from 'romdev-platform-snes/wasm/snes9x_libretro.js';
-import { Emulator } from '../public/js/emulator.js';
 import { runSetup } from '../public/js/challenge.js';
-import { readRom, readFirmware } from './library.js';
+import { createEmulator } from './cores.js';
+import { readGame } from './games.js';
 
 const { romFile, stateFile, setup, pads } = workerData;
-const emu = await Emulator.create(createCore, {}, readFirmware());
+const { system, bytes } = readGame(romFile);
+const emu = await createEmulator(system);
 emu.skipVideo = true;
-emu.loadRom(readRom(romFile), pads);
+emu.loadRom(bytes, pads);
 runSetup(emu, setup);
 // write then rename so a half-written state is never served
 fs.writeFileSync(`${stateFile}.tmp`, emu.saveState());

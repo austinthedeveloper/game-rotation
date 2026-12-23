@@ -1,5 +1,6 @@
-// Minimal libretro host around the snes9x WASM core. Runs in browsers and Node.
-// One Emulator = one independent SNES: usually one per player, or one shared by up to five.
+// Minimal libretro host around the WASM emulator cores listed in systems.js. Runs in browsers and Node.
+// One Emulator = one independent console: usually one per player, or one shared by up to five.
+import { SYSTEMS } from './systems.js';
 
 export const BUTTONS = ['b', 'y', 'select', 'start', 'up', 'down', 'left', 'right', 'a', 'x', 'l', 'r'];
 export const BIT = Object.fromEntries(BUTTONS.map((name, i) => [name, 1 << i]));
@@ -18,17 +19,19 @@ const MULTITAP = (1 << 8) | JOYPAD;
 export class Emulator {
   /**
    * @param createCore the core's Emscripten factory
-   * @param options passed to it (wasmBinary, locateFile...)
+   * @param system a key of SYSTEMS
+   * @param wasmBinary the core's bytes, if it can't load them itself
    * @param firmware { "dsp1b.data.rom": bytes }: chip data some cartridges need, see firmware/README.md
    */
-  static async create(createCore, options = {}, firmware = {}) {
-    const mod = await createCore({ print() {}, printErr() {}, ...options });
+  static async create(createCore, { system = 'snes', wasmBinary, firmware = {} } = {}) {
+    const mod = await createCore({ print() {}, printErr() {}, ...(wasmBinary && { wasmBinary }) });
     for (const [name, bytes] of Object.entries(firmware)) mod.FS.writeFile(`/${name}`, bytes);
-    return new Emulator(mod);
+    return new Emulator(mod, system);
   }
 
-  constructor(mod) {
+  constructor(mod, system) {
     this.mod = mod;
+    this.system = SYSTEMS[system];
     this.inputs = [0, 0, 0, 0, 0]; // one bitmask per controller, see BIT
     this.width = 256;
     this.height = 224;
@@ -111,7 +114,8 @@ export class Emulator {
     this.unload();
     this.romPtr = mod._malloc(bytes.length);
     mod.HEAPU8.set(bytes, this.romPtr);
-    const path = this.#cString('/game.sfc');
+    if (this.system.needsFile) mod.FS.writeFile(this.system.romPath, bytes);
+    const path = this.#cString(this.system.romPath);
     const info = mod._malloc(16); // retro_game_info { path, data, size, meta }
     mod.HEAP32.set([path, this.romPtr, bytes.length, 0], info >> 2);
     const ok = mod._retro_load_game(info);
@@ -124,7 +128,7 @@ export class Emulator {
     }
     this.inputs.fill(0);
     mod._retro_set_controller_port_device(0, JOYPAD);
-    mod._retro_set_controller_port_device(1, pads > 2 ? MULTITAP : JOYPAD);
+    mod._retro_set_controller_port_device(1, pads > 2 && this.system.multitap ? MULTITAP : JOYPAD);
     this.loaded = true;
     this.#readTiming();
   }
@@ -155,10 +159,27 @@ export class Emulator {
     this.mod._retro_reset();
   }
 
-  /** Live view of the SNES's 128 KB work RAM ($7E0000-$7FFFFF). Re-read each use: the heap can move. */
-  get ram() {
+  #memory() {
     const ptr = this.mod._retro_get_memory_data(MEMORY_WRAM);
     return this.mod.HEAPU8.subarray(ptr, ptr + this.mod._retro_get_memory_size(MEMORY_WRAM));
+  }
+
+  /**
+   * The console's work RAM, for reading: SNES 128 KB ($7E0000-$7FFFFF), Genesis 64 KB ($FF0000-$FFFFFF).
+   * Read it again each frame, and use poke() to change it.
+   */
+  get ram() {
+    const live = this.#memory();
+    if (!this.system.swapped) return live;
+    this.unswapped ??= new Uint8Array(live.length);
+    const to = new Uint32Array(this.unswapped.buffer);
+    const from = new Uint32Array(live.buffer, live.byteOffset, to.length);
+    for (let i = 0; i < to.length; i++) to[i] = ((from[i] & 0x00ff00ff) << 8) | ((from[i] >>> 8) & 0x00ff00ff);
+    return this.unswapped;
+  }
+
+  poke(address, value) {
+    this.#memory()[this.system.swapped ? address ^ 1 : address] = value;
   }
 
   saveState() {

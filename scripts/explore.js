@@ -61,4 +61,5 @@ if (!frame) emu.runFrame();
 snap();
 sheet.save(`${out}.png`);
 fs.writeFileSync(`${out}.ram`, Buffer.concat(memory));
+fs.writeFileSync(`${out}.ram.json`, JSON.stringify({ size: memory[0].length }));
 console.log(`${memory.length} tiles, numbered from 0 left to right, top to bottom`);

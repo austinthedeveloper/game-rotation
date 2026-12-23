@@ -6,7 +6,7 @@ import { Console, fetchRom, runLoop } from './console.js';
 const $ = (id) => document.getElementById(id);
 const say = (text) => { $('note').textContent = text; };
 let library;
-let snes;
+const machine = new Console();
 let romId = null;
 let paused = false;
 let fast = false;
@@ -33,7 +33,7 @@ class Search {
     if (!romId || !/^\d+$/.test(text.trim())) return this.#show('Type the number shown on screen');
     const value = Number(text);
     if (!this.list && value < 1) return this.#show('Start with a number above zero');
-    const ram = snes.emu.ram;
+    const ram = machine.emu.ram;
     this.list = this.list ? this.list.filter((s) => this.matches(ram, s, value)) : this.find(ram, value);
     this.seen.add(value);
     if (!this.list.length) { this.list = null; this.seen.clear(); return this.#show('No match. Check the number and start again.'); }
@@ -53,7 +53,7 @@ class Search {
   }
   live() {
     $(`${this.name}-out`).textContent = this.text
-      ?? `${this.list.length} ${this.list.length === 1 ? 'match' : 'matches'}. Best guess reads ${readValue(snes.emu.ram, this.best) + (this.best.offset ?? 0)} right now. ${this.confirmed ? 'Keep playing: if it stops following the screen, search again.' : 'Search again once the number on screen has changed.'}`;
+      ?? `${this.list.length} ${this.list.length === 1 ? 'match' : 'matches'}. Best guess reads ${readValue(machine.emu.ram, this.best) + (this.best.offset ?? 0)} right now. ${this.confirmed ? 'Keep playing: if it stops following the screen, search again.' : 'Search again once the number on screen has changed.'}`;
   }
 }
 const score = new Search('score', findValue, (ram, s, v) => readValue(ram, s) === v);
@@ -70,11 +70,11 @@ async function insert(id) {
   try {
     startAudio().catch(() => {});
     say('Loading');
-    const bytes = await fetchRom(id);
-    snes ??= await Console.create();
-    snes.insert(id, bytes);
+    const { system } = library.roms.find((r) => r.id === id);
+    const [bytes] = await Promise.all([fetchRom(id), machine.prepare(system)]);
+    machine.insert({ system, rom: id }, bytes);
     romId = id;
-    $('screen').replaceChildren(snes.canvas);
+    $('screen').replaceChildren(machine.canvas);
     start = null;
     $('mark-out').textContent = 'No start marked';
     score.clear();
@@ -88,14 +88,14 @@ async function insert(id) {
 $('rom').onchange = (e) => insert(e.target.value);
 $('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Resume' : 'Pause'; $('pause').blur(); };
 $('fast').onclick = () => { fast = !fast; $('fast').setAttribute('aria-pressed', fast); $('fast').textContent = fast ? 'Normal speed' : 'Fast forward'; $('fast').blur(); };
-$('reset').onclick = () => { if (romId) snes.emu.reset(); $('reset').blur(); };
+$('reset').onclick = () => { if (romId) machine.emu.reset(); $('reset').blur(); };
 $('mark').onclick = () => {
-  start = snes.emu.saveState();
+  start = machine.emu.saveState();
   $('mark-out').textContent = 'Start marked. Mark again to replace it.';
   $('mark').blur();
   updateSave();
 };
-$('retry').onclick = () => { snes.emu.loadState(start); $('retry').blur(); };
+$('retry').onclick = () => { machine.emu.loadState(start); $('retry').blur(); };
 
 $('save').onclick = async () => {
   $('save').disabled = true;
@@ -142,9 +142,9 @@ let tick = 0;
 runLoop(() => {
   if (!romId || paused) return;
   const input = [...readDevices().values()].reduce((a, b) => a | b, 0);
-  for (let i = 0; i < (fast ? 4 : 1); i++) snes.frame(input);
+  for (let i = 0; i < (fast ? 4 : 1); i++) machine.frame(input);
 }, () => {
   if (!romId) return;
-  snes.draw();
+  machine.draw();
   if (++tick % 10 === 0) for (const s of [score, lives]) if (s.list) s.live();
-});
+}, 60);

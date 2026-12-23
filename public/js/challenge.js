@@ -1,5 +1,5 @@
 // Challenge logic shared by the game, the studio and the server.
-import { parseScript } from './emulator.js';
+import { BIT, BUTTONS, parseScript } from './emulator.js';
 
 const hex = (s) => parseInt(s, 16);
 
@@ -16,16 +16,24 @@ export function runSetup(emu, steps, onFrame) {
     for (const [count, mask] of parseScript(step.input)) {
       for (const pad of step.pads ?? [1]) emu.inputs[pad - 1] = mask;
       for (let i = 0; i < count; i++) {
-        if (holds.length) {
-          const ram = emu.ram;
-          for (const [a, v] of holds) ram[a] = v;
-        }
+        for (const [a, v] of holds) emu.poke(a, v);
         emu.runFrame();
         onFrame?.();
       }
     }
   }
   emu.inputs.fill(0);
+}
+
+/**
+ * Returns a function that turns the buttons held on a controller into the ones the game gets.
+ * `buttons` moves them, so jumping and attacking feel alike everywhere: { b: 'a' } makes a player's B press the game's A.
+ * `block` lists game buttons that never get through.
+ */
+export function playerButtons({ buttons = {}, block = [] }) {
+  const moves = BUTTONS.map((name) => [BIT[name], BIT[buttons[name] ?? name]]);
+  const allowed = ~block.reduce((mask, name) => mask | BIT[name], 0);
+  return (held) => moves.reduce((mask, [from, to]) => (held & from ? mask | to : mask), 0) & allowed;
 }
 
 /**

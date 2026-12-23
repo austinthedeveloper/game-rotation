@@ -4,38 +4,14 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { Worker } from 'node:worker_threads';
-import { fileURLToPath } from 'node:url';
 import builtIn from '../challenges/index.js';
+import { ROOT, coreVersion, readFirmware } from './cores.js';
+import { findGames, readGame } from './games.js';
 
-export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GAMES = path.join(ROOT, 'games');
-const FIRMWARE = path.join(ROOT, 'firmware');
 export const STATES = path.join(ROOT, 'data', 'states');
 const CUSTOM = path.join(ROOT, 'data', 'custom');
-const CORE_VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules/romdev-platform-snes/package.json'))).version;
 const MAX_WORKERS = Math.max(2, Math.min(8, os.availableParallelism() - 2)); // leave room for playing meanwhile
-
-export function readRom(file) {
-  const bytes = fs.readFileSync(file);
-  return bytes.length % 1024 === 512 ? bytes.subarray(512) : bytes; // drop copier header
-}
-
-/** The user's own chip data, by file name. The emulator looks these up itself when a cartridge needs one. */
-export function readFirmware() {
-  if (!fs.existsSync(FIRMWARE)) return {};
-  return Object.fromEntries(fs.readdirSync(FIRMWARE).filter((f) => /^(dsp1b|dsp3|st010)(\.data)?\.rom$|^st01[18]\.rom$/.test(f))
-    .map((f) => [f, fs.readFileSync(path.join(FIRMWARE, f))]));
-}
-
-/** Paths of all ROMs under a folder, however deep. Folders starting with a dot are skipped. */
-function findRoms(folder) {
-  return fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
-    const full = path.join(folder, entry.name);
-    if (entry.name.startsWith('.')) return [];
-    if (entry.isDirectory()) return findRoms(full);
-    return /\.(sfc|smc|fig|swc)$/i.test(entry.name) ? [full] : [];
-  });
-}
 
 export class Library {
   constructor(games = GAMES) {
@@ -43,23 +19,35 @@ export class Library {
     fs.mkdirSync(games, { recursive: true });
     fs.mkdirSync(STATES, { recursive: true });
     fs.mkdirSync(CUSTOM, { recursive: true });
-    this.hashes = new Map(); // file|size|mtime -> sha1
+    this.hashes = new Map(); // file|size|mtime -> { id, system }, or null if it can't be played
     this.failed = new Map(); // state file -> message
     this.queue = [];
     this.pending = new Set();
     this.workers = 0;
   }
 
-  /** Every ROM in the games folder and the folders inside it. A second copy of the same ROM is ignored. */
+  /** Identifies a game by its contents, so zipping or renaming it makes no difference. */
+  #identify(file) {
+    try {
+      const game = readGame(file);
+      return game && { id: crypto.createHash('sha1').update(game.bytes).digest('hex'), system: game.system };
+    } catch (e) {
+      console.warn(`Skipping ${path.relative(this.games, file)}: ${e.message}`);
+      return null;
+    }
+  }
+
+  /** Every game in the games folder and the folders inside it. A second copy of the same game is ignored. */
   roms() {
     const found = new Map();
-    for (const file of findRoms(this.games)) {
+    for (const file of findGames(this.games)) {
       const { size, mtimeMs } = fs.statSync(file);
       const key = `${file}|${size}|${mtimeMs}`;
-      if (!this.hashes.has(key)) this.hashes.set(key, crypto.createHash('sha1').update(readRom(file)).digest('hex'));
-      const id = this.hashes.get(key);
+      if (!this.hashes.has(key)) this.hashes.set(key, this.#identify(file));
+      if (!this.hashes.get(key)) continue;
+      const { id, system } = this.hashes.get(key);
       const name = path.basename(file).replace(/\.[^.]+$/, '').replace(/\s*\([^)]*\)/g, '');
-      if (!found.has(id)) found.set(id, { id, file, name });
+      if (!found.has(id)) found.set(id, { id, system, file, name });
     }
     return [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
   }
@@ -67,7 +55,7 @@ export class Library {
   custom() {
     return fs.readdirSync(CUSTOM).filter((f) => f.endsWith('.json')).flatMap((f) => {
       try {
-        return [{ ...JSON.parse(fs.readFileSync(path.join(CUSTOM, f), 'utf8')), custom: true }];
+        return [{ system: 'snes', ...JSON.parse(fs.readFileSync(path.join(CUSTOM, f), 'utf8')), custom: true }];
       } catch (e) {
         console.warn(`Skipping unreadable challenge data/custom/${f}: ${e.message}`);
         return [];
@@ -78,7 +66,7 @@ export class Library {
   stateFile(challenge) {
     if (challenge.custom) return path.join(CUSTOM, `${challenge.id}.state`);
     const key = crypto.createHash('sha1')
-      .update(JSON.stringify([challenge.rom, challenge.setup, CORE_VERSION, ...(challenge.pads ? [challenge.pads] : [])])).digest('hex').slice(0, 16);
+      .update(JSON.stringify([challenge.rom, challenge.setup, coreVersion[challenge.system], ...(challenge.pads ? [challenge.pads] : [])])).digest('hex').slice(0, 16);
     return path.join(STATES, `${challenge.id}-${key}.state`);
   }
 
@@ -96,7 +84,7 @@ export class Library {
       return { ...meta, ready, error: this.failed.get(file) };
     });
     return {
-      roms: roms.map(({ id, name }) => ({ id, name, challenges: challenges.filter((c) => c.rom === id).length })),
+      roms: roms.map(({ id, system, name }) => ({ id, system, name, challenges: challenges.filter((c) => c.rom === id).length })),
       challenges,
     };
   }
@@ -130,7 +118,8 @@ export class Library {
 
   saveCustom(input, state) {
     const text = (v, max) => String(v ?? '').trim().slice(0, max);
-    if (!this.roms().some((r) => r.id === input.rom)) throw new Error('Unknown ROM');
+    const rom = this.roms().find((r) => r.id === input.rom);
+    if (!rom) throw new Error('Unknown ROM');
     const checkSpec = (s) => {
       if (!s) return undefined;
       if (!/^[0-9a-f]{1,5}$/i.test(s.addr) || !(s.size >= 1 && s.size <= 8)) throw new Error('Bad memory address');
@@ -139,6 +128,7 @@ export class Library {
     const challenge = {
       id: `custom-${crypto.randomUUID()}`,
       rom: input.rom,
+      system: rom.system,
       group: text(input.group, 60) || 'Custom',
       title: text(input.title, 60) || 'Untitled',
       goal: text(input.goal, 120),

@@ -1,7 +1,7 @@
-// A player's SNES: emulator + screen + speaker.
-import createCore from '/core/snes9x_libretro.js';
+// What a player sits at: a screen, a speaker, and an emulator for each console played so far.
 import { Emulator } from './emulator.js';
 import { Speaker } from './audio.js';
+import { SYSTEMS } from './systems.js';
 
 const cache = new Map();
 async function fetchBytes(url) {
@@ -23,27 +23,38 @@ const fetchFirmware = () => (firmware ??= fetch('/api/firmware').then((r) => r.j
   Object.entries(files).map(([name, text]) => [name, Uint8Array.from(atob(text), (c) => c.charCodeAt(0))]),
 )));
 
-export class Console {
-  static async create() {
-    const [wasmBinary, chips] = await Promise.all([fetchBytes('/core/snes9x_libretro.wasm'), fetchFirmware()]);
-    return new Console(await Emulator.create(createCore, { wasmBinary }, chips));
-  }
+async function createEmulator(system) {
+  const url = `/core/${system}/${SYSTEMS[system].core}`;
+  const [{ default: createCore }, wasmBinary, firmware] = await Promise.all([import(`${url}.js`), fetchBytes(`${url}.wasm`), fetchFirmware()]);
+  return Emulator.create(createCore, { system, wasmBinary, firmware });
+}
 
-  constructor(emu) {
-    this.emu = emu;
+export class Console {
+  constructor() {
+    this.emu = null; // the one being played
+    this.emulators = new Map(); // system -> emulator, kept so switching is instant
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'screen';
     this.ctx = this.canvas.getContext('2d', { alpha: false });
     this.speaker = new Speaker();
-    this.emu.onAudio = (s) => this.speaker.push(s);
-    this.romId = null;
   }
 
-  insert(romId, bytes, pads = 1) {
-    if (this.romId === romId && this.pads === pads) return;
-    this.emu.loadRom(bytes, pads);
-    this.romId = romId;
-    this.pads = pads;
+  /** Loads the emulator for a system. Do this before play starts: insert() needs it. */
+  async prepare(system) {
+    if (this.emulators.has(system)) return;
+    const emu = await createEmulator(system);
+    emu.onAudio = (s) => this.speaker.push(s);
+    this.emulators.set(system, emu);
+  }
+
+  insert({ system, rom, pads = 1 }, bytes) {
+    this.emu = this.emulators.get(system);
+    const game = `${rom}/${pads}`;
+    if (this.emu.game !== game) {
+      this.emu.loadRom(bytes, pads);
+      this.emu.game = game;
+    }
+    this.speaker.setRate(this.emu.sampleRate);
   }
 
   /** @param inputs one bitmask for controller 1, or an array with one per controller */
@@ -76,9 +87,9 @@ export class Console {
   }
 }
 
-/** Calls step() at the SNES frame rate whatever the monitor's refresh rate, then draw() once per repaint. */
-export function runLoop(step, draw) {
-  const FRAME = 1000 / 60.0988;
+/** Calls step() at the console's own frame rate whatever the monitor's refresh rate, then draw() once per repaint. */
+export function runLoop(step, draw, fps) {
+  const FRAME = 1000 / fps;
   let last = performance.now();
   let owed = 0;
   let id = requestAnimationFrame(function tick(now) {

@@ -1,13 +1,12 @@
 import { BIT } from './emulator.js';
 import { computerPlayer } from './bot.js';
-import { ScoreKeeper } from './challenge.js';
+import { ScoreKeeper, playerButtons } from './challenge.js';
 import { buildRotation, fits, roundPoints, places, seatPlayers } from './rotation.js';
 import { readDevices, deviceName, Presses } from './input.js';
 import { startAudio } from './audio.js';
 import { Console, fetchRom, fetchState, runLoop } from './console.js';
 
 const $ = (id) => document.getElementById(id);
-const FPS = 60.0988;
 const MAX_PLAYERS = 4;
 const COLORS = ['var(--p1)', 'var(--p2)', 'var(--p3)', 'var(--p4)'];
 const el = (tag, props = {}, ...children) => {
@@ -67,7 +66,7 @@ function drawLobby() {
   $('start').disabled = !players.length || !playable().length;
   const note = $('lobby-note');
   note.classList.toggle('bad', Boolean(broken.length));
-  note.textContent = !library.roms.length ? 'Put SNES ROMs (.sfc or .smc) in the games folder, then reload.'
+  note.textContent = !library.roms.length ? 'Put SNES or Genesis games in the games folder, then reload.'
     : broken.length ? `${broken.length} challenges could not be prepared: ${broken[0].error}`
     : building ? `Preparing levels: ${building} to go. You can start with the ones that are ready.`
     : library.challenges.length && library.challenges.every((c) => off.has(c.group)) ? 'Every game is switched off. Switch at least one on to play.'
@@ -169,7 +168,7 @@ function buildSeats(challenge, round) {
   const sound = $('sound').value;
   for (const t of tables) {
     const first = t.seats.some((s) => s.player === players[0]);
-    t.console.speaker.setVolume({ mix: 1 / Math.sqrt(tables.length), p1: first ? 1 : 0, off: 0 }[sound]);
+    t.console.speaker.setVolume((challenge.volume ?? 1) * { mix: 1 / Math.sqrt(tables.length), p1: first ? 1 : 0, off: 0 }[sound]);
   }
 }
 
@@ -205,7 +204,8 @@ async function playMatch() {
   try {
     showCard(el('h2', { textContent: 'Plugging in' }));
     for (const p of players) {
-      p.console ??= await Console.create();
+      p.console ??= new Console();
+      for (const system of new Set(rotation.map((c) => c.system))) await p.console.prepare(system); // so no round has to wait
       p.total = 0;
     }
     let finished = true;
@@ -241,7 +241,7 @@ async function playRound(challenge, index, count, seconds, next) {
   for (const p of players) p.console.speaker.clear(); // some sit this round out
   buildSeats(challenge, index);
   for (const t of tables) {
-    t.console.insert(challenge.rom, rom, challenge.pads);
+    t.console.insert(challenge, rom);
     t.console.preview(state);
     for (const { player: p, pad, name, bot, ...rules } of t.seats) {
       if (!p) continue;
@@ -272,8 +272,9 @@ function drawHud(p) {
 }
 
 function runRound(challenge, state, seconds) {
-  const allowed = ~(challenge.block ?? []).reduce((m, b) => m | BIT[b], 0);
-  const total = Math.round(seconds * FPS);
+  const pressed = playerButtons(challenge);
+  const { fps } = tables[0].console.emu;
+  const total = Math.round(seconds * fps);
   let frames = 0;
   let paused = false;
   return new Promise((resolve, reject) => {
@@ -306,7 +307,7 @@ function runRound(challenge, state, seconds) {
         for (const t of tables) {
           const inputs = [];
           for (const { player: p, pad, bot } of t.seats) {
-            inputs[pad - 1] = (!p || isBot(p) ? bot() : devices.get(p.device)) & allowed;
+            inputs[pad - 1] = pressed(!p || isBot(p) ? bot() : devices.get(p.device));
           }
           t.console.frame(inputs);
           const { ram } = t.console.emu;
@@ -328,14 +329,14 @@ function runRound(challenge, state, seconds) {
         reject(e);
       }
     }, () => {
-      const left = Math.ceil((total - frames) / FPS);
+      const left = Math.ceil((total - frames) / fps);
       if ($('clock').textContent !== String(left)) {
         $('clock').textContent = left;
         $('clock').classList.toggle('low', left <= 10);
       }
       for (const t of tables) t.console.draw();
       for (const p of players) drawHud(p);
-    });
+    }, fps);
   });
 }
 
