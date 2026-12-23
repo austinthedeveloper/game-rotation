@@ -4,6 +4,9 @@
 const wacky = (event) => [1, 2, 3, 4].map((n) => `wacky-${n}-${event}`).join(' ');
 
 const EASY = `
+  sonic1-green-hill sonic2-emerald-hill sonic3-angel-island sonic3-icecap sonic3d-rusty-ruin sonic3d-spring-stadium animaniacs-tower animaniacs-lot
+  sonic2versus-emerald-hill sonic3versus-azure-lake sonic3versus-balloon-park sonic3versus-desert-palace
+  classics-pong classics-pong-barriers classics-hockey spinball-toxic-caves
   smb1-1-1 smb1-2-1 smb3-1-1 smw-plains smw-cave smw-hills
   finalfight-car finalfight-glass nbajam-suns nbajam-bulls nbajam-hornets kart-mario-1 kart-mario-1-shared kart-donut-1 kart-donut-1-shared
   court-4-suns court-4-nuggets court-3-suns court-3-nuggets court-2-suns court-2-nuggets court-team-suns court-team-nuggets
@@ -11,6 +14,15 @@ const EASY = `
   battle-1-normal battle-2-normal battle-3-normal battle-4-normal buster-school wereback-parade
   ${wacky('icecream')} ${wacky('ski')} wacky-1-birdman`;
 const MEDIUM = `
+  sonic1-marble sonic1-spring-yard sonic1-star-light sonic2-chemical-plant sonic2-aquatic-ruin sonic2-casino-night sonic2-oil-ocean
+  sonic3-hydrocity sonic3-marble-garden sonic3-carnival-night sonic3-launch-base sonic3d-diamond-dust sonic3d-volcano-valley sonic3d-gene-gadget
+  sonic2versus-mystic-cave sonic2versus-casino-night sonic3versus-chrome-gadget sonic3versus-endless-mine
+  spinball-lava-powerhouse spinball-machine classics-centipede classics-missiles-steady
+  goldenaxe1-forest goldenaxe1-hillside goldenaxe1-stage-3 goldenaxe1-forest-team goldenaxe1-hillside-team goldenaxe1-stage-3-team
+  goldenaxe1-stage-5-team goldenaxe1-duel goldenaxe2-village goldenaxe2-cave goldenaxe2-ruins goldenaxe2-village-team goldenaxe2-cave-team
+  goldenaxe2-ruins-team goldenaxe2-gate-team goldenaxe2-duel goldenaxe3-wasteland goldenaxe3-wasteland-team
+  goldenaxe3-duel-wasteland goldenaxe3-duel-cavern goldenaxe3-duel-sky goldenaxe3-duel-lakeside
+  beast-graveyard beast-graveyard-team beast-swamp beast-swamp-team beast-palace-team beast-city-team
   smb1-2-2 smb1-3-1 smb1-4-1 smb1-5-1 smw-sky smw-bridge smw-forest smw-sea smw-logs smw-rhino smw-volcano
   rtype-launch gradius-launch empire-speeder empire-speeder-3d ninjaboy-brawl
   finalfight-slums finalfight-hideout finalfight-subway zelda-house zelda-sanctuary
@@ -26,6 +38,9 @@ const MEDIUM = `
   wereback-manhattan wereback-subway wereback-balloons wereback-park wereback-zoo wereback-circus
   buster-west buster-saloon buster-mansion ${wacky('obstacle-1')} ${wacky('obstacle-3')}`;
 const HARD = `
+  sonic1-labyrinth sonic1-scrap-brain sonic2-hill-top sonic2-mystic-cave spinball-showdown classics-missiles-fast
+  goldenaxe1-stage-4 goldenaxe1-stage-5 goldenaxe1-death-adder goldenaxe2-lava goldenaxe2-gate goldenaxe2-castle
+  beast-cavern beast-cavern-team beast-palace beast-city
   smb1-6-2 smb1-8-1 lost-levels-1-1 rtype-asteroids rtype-mines gradius-desert
   empire-ice-cave empire-wampa-cave empire-rebel-base empire-at-at empire-hoth-base empire-dagobah empire-dagobah-2 empire-ugnaughts
   finalfight-west-side finalfight-bay-area finalfight-uptown

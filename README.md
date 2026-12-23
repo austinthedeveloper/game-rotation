@@ -1,13 +1,14 @@
 # Game Rotation
 
 A 1-4 player score hunt in the spirit of the Nintendo World Championships. Everyone gets the same piece of the same
-SNES game on their own emulator. When the clock runs out, the scores are compared and the game changes.
+SNES or Genesis game on their own emulator. When the clock runs out, the scores are compared and the game changes.
 
 ## Set up
 
 1. Install [Node.js](https://nodejs.org) 22 or newer.
 2. In this folder, run `npm install`.
-3. Put your own SNES game files (`.sfc` or `.smc`) in `games/`. They have to be your own copies: none come with this project.
+3. Put your own game files in `games/`: SNES (`.sfc`, `.smc`) or Genesis (`.md`, `.gen`, `.bin`, `.smd`), zipped or not.
+   They have to be your own copies: none come with this project.
    Folders inside `games/` are searched too, however deep, so organise them any way you like.
 4. Only for Super Mario Kart: put your copy of its chip data in `firmware/`. [firmware/README.md](firmware/README.md) explains.
 5. Run `npm start`.
@@ -19,6 +20,8 @@ you can start playing with the ones that are ready. Nothing in `games/`, `firmwa
 
 - Plug in controllers and press **A** to join, **B** to leave, **Start** to begin. **Escape** pauses.
 - Keyboard: arrows, `Z X A S` = B A Y X, `Q W` = L R, `Enter` = Start.
+- Any controller works for every game. In Genesis games, Y, B and A are the Genesis A, B and C, moved around where that keeps
+  jump on B and attack on Y.
 - Try it with computer players: press **Add computer** in the lobby, or open http://localhost:4646/?bots=3
 - Untick a game under **In the rotation** to leave it out. The browser remembers until you tick it again.
 - With two or more players, some rounds share one screen. They're separate entries in the list, so you can untick them or
@@ -26,7 +29,10 @@ you can start playing with the ones that are ready. Nothing in `games/`, `firmwa
   - 2 to 4 players: **NBA Jam: One Court**, **Super Bomberman: Battle** and **Tiny Toon Wacky Sports: Party**. The computer
     plays any empty spots.
   - 1 on 1: **Mortal Kombat 3: Versus**, **Street Fighter II: Versus**, **Super Mario Kart: Race** and
-    **Super Mario Kart: Battle Mode**. Three or four players get two screens at once.
+    **Super Mario Kart: Battle Mode**, **Golden Axe 1, 2 and 3: Duel**, **Sonic 2 and 3: Versus**, and
+    **Arcade Classics: Versus** (Pong and hockey). Three or four players get two screens at once.
+  - Two on the same side, scored separately: **Golden Axe 1, 2 and 3: Team** and **Altered Beast: Team**. These also split
+    into two screens.
   - 2 players only: **Super Bomberman: Co-op** and **Donkey Kong Country 1, 2 and 3: Team**, where you play one Kong each and
     Select tags your partner in.
 - **Difficulty** limits the match to easy, medium or hard levels. Ratings live in `challenges/difficulty.js`.
@@ -41,26 +47,30 @@ Dying puts you back at the start of the level with your points kept.
 
 Drop the file into `games/`, or any folder inside it. A ROM needs at least one *challenge*: a starting point, and where the game keeps its score in memory.
 
-- **Built in** (one file per game in `challenges/games/`): Super Mario All-Stars + World, Super R-Type, Super Empire Strikes Back,
+- **Built in** (one file per game or series in `challenges/games/`).
+  SNES: Super Mario All-Stars + World, Super R-Type, Super Empire Strikes Back,
   Super Ninja Boy, Final Fight Guy, Gradius III, Zelda: A Link to the Past, Mortal Kombat 3, NBA Jam, Paperboy 2,
   Donkey Kong Country 1-3, Earthworm Jim 1-2, Street Fighter II, Super Bomberman, We're Back!, Buster Busts Loose,
-  Tiny Toon Wacky Sports, Super Mario Kart. Matched by ROM checksum, so a different region or revision won't match.
+  Tiny Toon Wacky Sports, Super Mario Kart.
+  Genesis: Sonic the Hedgehog 1-3, Sonic 3D Blast, Sonic Spinball, Golden Axe 1-3, Altered Beast, Arcade Classics, Animaniacs.
+  Matched by the checksum of the game inside, zipped or not, so a different region or revision won't match.
 - **Your own**: use the studio (http://localhost:4646/studio.html). Play to a starting point, tell it the score you see
   on screen a couple of times, save. These live in `data/custom/`, also not committed.
 
 - **With Claude Code**: ask it to "add challenges for" a game you've put in `games/`. The `add-challenge` skill in
   `.claude/skills/` walks it through finding the levels and the score, and testing them. It's a good guide for people too.
 
-Games without a score pay for something else: damage in the fighting games, distance in Super Mario Kart, new ground covered
-in Earthworm Jim.
+Games without a score pay for something else: damage in the fighting games and Golden Axe, distance in Super Mario Kart, new ground
+covered in Earthworm Jim and Animaniacs. The Sonic games pay for new ground on top of score and rings.
 
 ## How it works
 
 | Part | Where |
 | --- | --- |
-| Emulator: snes9x libretro core in WebAssembly, one per player | `public/js/emulator.js` |
+| Emulators: snes9x and Genesis Plus GX libretro cores in WebAssembly, one of each per player | `public/js/emulator.js` |
+| What differs between consoles | `public/js/systems.js` |
 | Challenge format, score reading, level setup | `public/js/challenge.js` |
-| Built-in challenges and their difficulty | `challenges/` |
+| Built-in challenges, their difficulty and loudness | `challenges/` |
 | Rotation and points rules | `public/js/rotation.js` |
 | Match flow and lobby | `public/js/game.js` |
 | Local server, start-state builder | `server.js`, `server/` |
@@ -70,9 +80,10 @@ Built-in starting points are stored as controller inputs, and replayed on your o
 
 `npm test` checks the rules. `node scripts/build.js` prepares every level, `node scripts/check.js <output folder>` has a bot
 play them, and `node scripts/controllers.js` checks that every player on a shared screen is in control.
+`node scripts/volume.js` measures how loud each game is, so they can all be played equally loud.
 
-The snes9x core is licensed for **non-commercial use only**.
+Both emulator cores are licensed for **non-commercial use only**.
 
 ## Plans
 
-[Genesis and arcade games](docs/more-systems.md)
+[Arcade games](docs/more-systems.md)

@@ -1,14 +1,16 @@
 # Plan: Genesis and arcade games
 
-Goal: SNES, Genesis and early-90s arcade games in one rotation. **While playing, nobody should be able to tell that the system changed.** Nothing here is built yet, except that `games/` is already searched at any depth.
+Goal: SNES, Genesis and early-90s arcade games in one rotation. **While playing, nobody should be able to tell that the system changed.**
+
+**Status:** steps 1 and 2 are done. Genesis games play, zipped or not. Arcade (steps 3 and 4) isn't started.
 
 ## What we know
 
-| | SNES (today) | Genesis | Arcade |
+| | SNES (done) | Genesis (done) | Arcade |
 |---|---|---|---|
 | Emulator | snes9x | Genesis Plus GX | FinalBurn Neo |
 | Ready to use? | Yes | Yes: `romdev-core-gpgx`, same family as our SNES package | No: we have to build it |
-| Tried in our code? | Yes | Yes: 11 real games start and play at about 9 times full speed or more, one at a time | No |
+| Tried in our code? | Yes | Yes | No |
 | Game files | `.sfc`, `.smc` | `.md`, `.gen`, `.bin`, `.smd` | `.zip` sets, kept zipped |
 | Frames per second | 60.10 | 59.92 | Differs per game |
 | Sound rate | 32040 Hz | 44100 Hz | To be measured |
@@ -28,6 +30,8 @@ Found in the FinalBurn Neo source (libretro's copy):
 Both new emulators are for non-commercial use only. FinalBurn Neo also forbids asking for donations on projects that use its source, and asks for its licence text to be included.
 
 ## Making the switch invisible
+
+All of this works for SNES and Genesis. Loudness is measured per game by `scripts/volume.js` and kept in `challenges/volume.js`. Arcade needs the same treatment.
 
 1. **No loading pause.** Load every emulator the match needs before round 1, and the next round's game while the current one is played.
 2. **Same picture.** Draw everything in the same 4:3 box. Systems have different resolutions, and today the canvas simply takes the game's size. Leave out upright (vertical) arcade games at first.
@@ -63,15 +67,15 @@ SNES and Genesis games are recognised by content, so names don't matter. Arcade 
 
 Each step ends with every existing level still working.
 
-### 1. Make room for more than one system
+### 1. Make room for more than one system (done)
 
-- Add `systems/`, one small file each: file endings, emulator, frame rate, button mapping, multiplayer hookup, byte order.
+- Add `public/js/systems.js`: emulator, multiplayer hookup, byte order.
 - Use it in the places that assume SNES today: `public/js/emulator.js`, `console.js`, `audio.js`, `input.js`, `game.js`, `studio.js`, `server.js`, `server/library.js`, `server/build-state.js` and `scripts/lab.js`.
 - Add the picture, loudness, sound and speed work above.
 
 **Done when** all SNES levels score the same as before, without rebuilding their start states.
 
-### 2. Genesis
+### 2. Genesis (done)
 
 - Add the emulator package and the `genesis` system.
 - Make levels for two or three games, including Golden Axe for two players.
@@ -100,10 +104,9 @@ This is the riskiest part, so do it as a small trial before building on it.
 - **Arcade, up to 4 players:** Teenage Mutant Ninja Turtles, Turtles in Time, The Simpsons, X-Men, Captain Commando
 - **Arcade, up to 3 players:** Cadillacs and Dinosaurs, Knights of the Round, Alien vs. Predator
 - **Arcade, 2 players:** Final Fight, The Punisher
-- **Genesis (already in the games folder):** Golden Axe 1 to 3, Altered Beast, Sonic 1 to 3, Sonic Spinball, Sonic 3D Blast, Animaniacs, Arcade Classics
 
 ## Still open
 
-- How Genesis games sound, and how fast four run side by side in the browser.
+- How Genesis games sound to a person: only the numbers have been checked.
 - Speed with four arcade games side by side on the computer used for parties.
 - Whether every wanted arcade game exposes its score.

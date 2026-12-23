@@ -2,13 +2,16 @@ import test from 'node:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import assert from 'node:assert/strict';
 import { buildRotation, roundPoints, places, fits, seatPlayers } from '../public/js/rotation.js';
-import { readValue, findValue, ScoreKeeper } from '../public/js/challenge.js';
+import { readValue, findValue, playerButtons, ScoreKeeper } from '../public/js/challenge.js';
 import { parseScript, BIT } from '../public/js/emulator.js';
 import { computerPlayer, seeded } from '../public/js/bot.js';
 import challenges from '../challenges/index.js';
 import { Library } from '../server/library.js';
+import { readGame } from '../server/games.js';
+import { volume } from '../challenges/volume.js';
 
 test('rotation never plays the same game twice in a row and spreads games evenly', () => {
   for (let i = 0; i < 200; i++) {
@@ -127,7 +130,7 @@ test('built-in challenges are well formed', () => {
     assert.match(c.rom, /^[0-9a-f]{40}$/);
     assert.ok(c.title && c.group && c.goal && (c.seats ?? [c]).every((s) => s.damage || s.explore || s.outlast || s.race || [s.score].flat().every((spec) => spec?.addr)), c.id);
     assert.ok([1, 2, 3].includes(c.difficulty), `${c.id} has a difficulty`);
-    assert.ok(c.lives || c.dead || c.seats || ['NBA Jam', 'Tiny Toon Wacky Sports', 'Super Mario Kart'].includes(c.group), `${c.id} can detect a death`); // nobody dies in sports or races
+    assert.ok(c.lives || c.dead || c.seats || ['NBA Jam', 'Tiny Toon Wacky Sports', 'Super Mario Kart', 'Animaniacs'].includes(c.group), `${c.id} can detect a death`); // nobody dies in sports, races or a walk
     for (const s of c.setup) parseScript(typeof s === 'string' ? s : s.input);
   }
 });
@@ -173,4 +176,68 @@ test('games are found in nested folders, once each', () => {
   } finally {
     fs.rmSync(games, { recursive: true });
   }
+});
+test('zipped games and old Genesis dumps are read into plain cartridges', () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'games-'));
+  const save = (name, bytes) => { fs.writeFileSync(path.join(folder, name), bytes); return path.join(folder, name); };
+  const zip = (name, bytes) => {
+    const data = zlib.deflateRawSync(bytes), file = Buffer.from(name);
+    const local = Buffer.alloc(30), entry = Buffer.alloc(46), end = Buffer.alloc(22);
+    local.writeUInt32LE(0x04034b50); local.writeUInt16LE(file.length, 26);
+    entry.writeUInt32LE(0x02014b50); entry.writeUInt16LE(8, 10); entry.writeUInt32LE(zlib.crc32(bytes), 16);
+    entry.writeUInt32LE(data.length, 20); entry.writeUInt32LE(bytes.length, 24); entry.writeUInt16LE(file.length, 28);
+    end.writeUInt32LE(0x06054b50); end.writeUInt16LE(1, 10); end.writeUInt32LE(30 + file.length + data.length, 16);
+    return Buffer.concat([local, file, data, entry, file, end]);
+  };
+  try {
+    const cartridge = Buffer.from(Array.from({ length: 0x8000 }, (_, i) => (i * 7) & 255));
+    cartridge.write('SEGA GENESIS', 0x100);
+    const smd = Buffer.alloc(512 + cartridge.length);
+    for (let i = 0; i < cartridge.length / 2; i++) {
+      const at = 512 + (i >> 13) * 0x4000 + (i & 0x1fff);
+      smd[at] = cartridge[i * 2 + 1];
+      smd[at + 0x2000] = cartridge[i * 2];
+    }
+    for (const file of [save('a.md', cartridge), save('b.smd', smd), save('c.zip', zip('Game.bin', cartridge))]) {
+      const game = readGame(file);
+      assert.equal(game.system, 'genesis');
+      assert.ok(cartridge.equals(game.bytes), file);
+    }
+    assert.equal(readGame(save('d.zip', zip('Game.sfc', cartridge))).system, 'snes');
+    assert.equal(readGame(save('e.zip', zip('notes.txt', cartridge))), null);
+    assert.equal(readGame(save('f.bin', Buffer.alloc(2048))), null);
+    const damaged = zip('Game.md', cartridge);
+    damaged.writeUInt32LE(1, damaged.length - 22 - 7 - 46 + 16);
+    assert.throws(() => readGame(save('g.zip', damaged)), /damaged/);
+  } finally {
+    fs.rmSync(folder, { recursive: true });
+  }
+});
+test('buttons can be swapped and blocked for a game', () => {
+  const pressed = playerButtons({ buttons: { b: 'a', y: 'b' }, block: ['start'] });
+  assert.equal(pressed(BIT.b), BIT.a);
+  assert.equal(pressed(BIT.y | BIT.left), BIT.b | BIT.left);
+  assert.equal(pressed(BIT.start), 0);
+});
+test('every built-in game has a loudness', () => {
+  for (const c of challenges) assert.ok(volume[c.rom] >= 0.3 && volume[c.rom] <= 2.5, c.id);
+});
+test('shared damage goes to the closest player, and a new area makes old ground count again', () => {
+  const ram = new Uint8Array(32);
+  const put = (at, v) => { ram[at] = v >> 8; ram[at + 1] = v & 255; };
+  const seat = (own, other) => new ScoreKeeper({ damage: { addrs: ['a'], scale: 5, near: { own, others: [other], offset: 2 } } });
+  const [a, b] = [seat('0', '2'), seat('2', '0')];
+  const fight = () => { a.update(ram); b.update(ram); };
+  put(0, 300); put(2, 600); put(12, 350); ram[10] = 20;
+  a.sync(ram); b.sync(ram);
+  ram[10] = 16; fight();
+  assert.deepEqual([a.points, b.points], [20, 0]);
+  put(12, 590); ram[10] = 14; fight();
+  assert.deepEqual([a.points, b.points], [20, 10]);
+
+  const k = new ScoreKeeper({ explore: { x: { addr: '0', size: 2, order: 'be' }, area: { addr: '14', size: 1 }, cell: 100, points: 10 } });
+  k.sync(ram); const start = k.points;
+  put(0, 400); k.update(ram); assert.equal(k.points, start + 10);
+  put(0, 300); k.update(ram); assert.equal(k.points, start + 10);
+  ram[0x14] = 1; k.update(ram); assert.equal(k.points, start + 20);
 });

@@ -109,9 +109,12 @@ const ruleMet = (ram, rule) => {
  * a death, a game-over reset, or being put back at the start.
  *
  * Challenge fields used: score (spec, or a list of specs that all pay), lives (spec), dead / win ({ ...spec, in: [values] } or { ...spec, not: [values] }; win may be a list, any of which counts), winBonus, maxGain,
- * damage ({ addrs: [hex], scale }): bytes such as enemy HP that pay `scale` points for each point they fall.
- * explore ({ x: spec, y: spec, cell, points }): for games without a score. Pays `points` for each new square of the level
- *  reached, `cell` pixels wide. A square only pays once a round, so dying and running back earns nothing.
+ * damage ({ addrs: [hex], scale, near }): bytes such as enemy HP that pay `scale` points for each point they fall. When two
+ *  players fight the same enemies, near: { own: hex, others: [hex], offset } pays only whoever stands closest: `own` and
+ *  `others` are the players' two-byte x positions, and `offset` is how far an enemy's x is from its HP byte.
+ * explore ({ x: spec, y: spec, area: spec, cell, points }): for games without a score. Pays `points` for each new square of the
+ *  level reached, `cell` pixels wide. A square only pays once a round, so dying and running back earns nothing. `area` is a
+ *  number, such as the act or lap, that makes the same ground count as new.
  * race ({ lap: hex, spot: hex, spots: hex, points }): for races. Bytes holding the lap, the stretch of track the player is on and
  *  how many stretches a lap has. Pays for each stretch gained past the furthest so far.
  * outlast ({ own: hex, others: [hex], points }): bytes that turn 0 when a player is out. Pays for each rival who goes out before you.
@@ -127,8 +130,19 @@ export class ScoreKeeper {
   }
 
   #square(ram) {
-    const { x, y, cell } = this.challenge.explore;
-    return [x, y].filter(Boolean).map((spec) => Math.floor(readValue(ram, spec) / cell)).join();
+    const { x, y, area, cell } = this.challenge.explore;
+    const square = [x, y].filter(Boolean).map((spec) => Math.floor(readValue(ram, spec) / cell));
+    return [area ? readValue(ram, area) : 0, ...square].join();
+  }
+
+  /** Whether this player is the closest one to the enemy whose HP is at `addr`. A tie pays both. */
+  #closest(ram, addr) {
+    const { near } = this.challenge.damage;
+    if (!near) return true;
+    const x = (a) => ram[a] * 256 + ram[a + 1];
+    const enemy = x(addr + near.offset);
+    const away = (player) => Math.abs(x(hex(player)) - enemy);
+    return near.others.every((other) => away(near.own) <= away(other));
   }
 
   #distance(ram) {
@@ -158,7 +172,8 @@ export class ScoreKeeper {
 
     c.damage?.addrs.forEach((a, i) => {
       const now = ram[hex(a)];
-      this.points += Math.max(0, this.lastDamage[i] - now) * c.damage.scale;
+      const fell = this.lastDamage[i] - now;
+      if (fell > 0 && this.#closest(ram, hex(a))) this.points += fell * c.damage.scale;
       this.lastDamage[i] = now;
     });
 

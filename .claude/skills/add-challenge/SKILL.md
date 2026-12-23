@@ -1,6 +1,6 @@
 ---
 name: add-challenge
-description: Add or fix challenges (levels) for a SNES game in Game Rotation. Use when a ROM has been added to games/, when asked for more levels of a game, a shared-screen or two-player version, or when a level starts in the wrong place, scores wrongly, or counts false deaths.
+description: Add or fix challenges (levels) for a SNES or Genesis game in Game Rotation. Use when a ROM has been added to games/, when asked for more levels of a game, a shared-screen or two-player version, or when a level starts in the wrong place, scores wrongly, or counts false deaths.
 ---
 
 # Add challenges for a game
@@ -21,6 +21,7 @@ file in `challenges/games/` closest to the new game:
 | Fighting | `street-fighter-2.js` |
 | Party or arena, 2 to 4 players | `bomberman.js`, `tiny-toon-wacky-sports.js` |
 | Levels reached by password or cheat menu | `empire-strikes-back.js`, `were-back.js` |
+| Genesis | `sonic.js`, `golden-axe.js` (teammates paid for their own hits) |
 
 ## Tools
 
@@ -33,6 +34,7 @@ have been misleading.
 - `node scripts/build.js <pattern> <sheet.png>`: builds starting points and shows each one.
 - `node scripts/check.js <folder> <pattern> [shard] [seconds]`: a bot plays with the real scoring.
 - `node scripts/controllers.js <pattern>`: checks that each player on a shared screen controls something, if need be after a Select tag.
+- `node scripts/volume.js`: measures how loud each game is. Rewrites `challenges/volume.js`.
 - `node scripts/pathfind.js`: plays deep into a level, for a mid-level start. The result goes in `challenges/recordings.js`.
 
 Input scripts are `frames:buttons` steps at 60 a second. `"300 6:start 60 8*(144 6:start) 120:right+b"` waits 300 frames, taps
@@ -54,7 +56,8 @@ Start, waits, taps Start eight more times, then runs right holding B. Holding a 
 5. **Write the file**, `challenges/games/<game>.js`. It's loaded automatically. Use one builder function per game, then a
    short list. Block Start (and Select) where they open a menu that could quit. End the setup just as the player gets control.
 6. **Rate every id** in `challenges/difficulty.js`, for a beginner or a child. The tests insist on it.
-7. **Verify**, all of it:
+7. **Measure the loudness** of a new game with `volume.js`. The tests insist on this too.
+8. **Verify**, all of it:
    - `build.js` with a sheet: every level starts where its title says, in control, not in a menu or mid-fall.
    - `check.js`, about 40 seconds each, in 3 shards at once. Points should rise, and deaths should match what the sheet shows.
      No points at all can just mean the bot is stuck, so confirm the score some other way.
@@ -62,14 +65,24 @@ Start, waits, taps Start eight more times, then runs right holding B. Holding a 
    - `npm test`.
    - Restart the server, open http://localhost:4646/?bots=2 (then 3 and 4) and play a match. The server only reads
      challenges when it starts.
-8. **Update the README**: the built-in list, and the shared-screen list if there's a new one. Never commit a ROM, chip data or
+9. **Update the README**: the built-in list, and the shared-screen list if there's a new one. Never commit a ROM, chip data or
    anything in `data/`.
+
+## Genesis games
+
+- Set `system: 'genesis'` on every challenge.
+- Buttons go by SNES names everywhere, in setups too: `y`, `b`, `a` are the Genesis A, B, C. `buttons` swaps them for the player,
+  so that jump is on B and attack on Y. Goals name the player's button, never "C".
+- Memory addresses are the last four digits of the usual ones: $FFFE20 is `fe20`.
+- Numbers are stored high byte first: `order: 'be'`, or `word()` from `helpers.js` for the common two-byte kind.
+- Never let a system name show up in a title or goal. Players shouldn't notice the console changing.
 
 ## Shared screens
 
 - Give it its own `group` ("Game: Versus"), so it can be switched off separately. Never replace the solo version.
 - `seats` has one entry per player with their `pad` and scoring. `pairs: true` lets 3 or 4 players split into two screens.
 - More than two `pads` plugs in a multitap. NBA Jam and Bomberman need one even when fewer people play.
+- Teammates without scores of their own: `damage.near` pays whoever stands closest to the enemy that was hit.
 - Joining often takes a press from each controller: `{"input":"6:start 90","pads":[2]}`.
 - Make sure it's really the two-player mode. Donkey Kong Country looked right and scored both players while controller 2 did
   nothing. In its Team mode player 2 waits for a Select tag. `controllers.js` tries that too before it complains.
