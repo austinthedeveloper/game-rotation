@@ -12,8 +12,8 @@ SNES game on their own emulator. When the clock runs out, the scores are compare
 4. Only for Super Mario Kart: put your copy of its chip data in `firmware/`. [firmware/README.md](firmware/README.md) explains.
 5. Run `npm start`.
 
-Open http://localhost:4646 (Chrome or Edge recommended). The first launch takes up to a minute to prepare the levels, and you
-can start playing with the ones that are ready. Nothing in `games/`, `firmware/` or `data/` is ever committed.
+Open http://localhost:4646 (Chrome or Edge recommended). The first launch takes a few minutes to prepare all the levels, but
+you can start playing with the ones that are ready. Nothing in `games/`, `firmware/` or `data/` is ever committed.
 
 ## Play
 

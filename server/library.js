@@ -1,5 +1,6 @@
 // Finds ROMs, pairs them with challenges, and builds the save state each challenge starts from.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { Worker } from 'node:worker_threads';
@@ -12,7 +13,7 @@ const FIRMWARE = path.join(ROOT, 'firmware');
 export const STATES = path.join(ROOT, 'data', 'states');
 const CUSTOM = path.join(ROOT, 'data', 'custom');
 const CORE_VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules/romdev-platform-snes/package.json'))).version;
-const MAX_WORKERS = 4;
+const MAX_WORKERS = Math.max(2, Math.min(8, os.availableParallelism() - 2)); // leave room for playing meanwhile
 
 export function readRom(file) {
   const bytes = fs.readFileSync(file);
