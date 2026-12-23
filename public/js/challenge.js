@@ -99,6 +99,14 @@ export function findValue(ram, value) {
   return found;
 }
 
+const RACE_BONUS = 30000; // finishing in 30 seconds doubles the points for getting there
+
+/** A score as players see it. Races show how far along someone is, then how long they took. */
+export function scoreText(challenge, points) {
+  if (!challenge.finish) return points.toLocaleString();
+  return points > 1000 ? `${(RACE_BONUS / (points - 1000)).toFixed(1)} s` : `${Math.floor(points / 10)}%`;
+}
+
 const ruleMet = (ram, rule) => {
   const value = readValue(ram, rule);
   return rule.in ? rule.in.includes(value) : !rule.not.includes(value);
@@ -117,9 +125,15 @@ const ruleMet = (ram, rule) => {
  *  number, such as the act or lap, that makes the same ground count as new.
  * race ({ lap: hex, spot: hex, spots: hex, points }): for races. Bytes holding the lap, the stretch of track the player is on and
  *  how many stretches a lap has. Pays for each stretch gained past the furthest so far.
+ * finish ({ x: spec or list of specs to add up, to: number, when: rule }): a race to the end of a level. Points are how far along
+ *  the player is, up to 1000, and then more the sooner they finish. That's at `to`, or when `when` is met. No other scoring counts.
  * outlast ({ own: hex, others: [hex], points }): bytes that turn 0 when a player is out. Pays for each rival who goes out before you.
  */
 export class ScoreKeeper {
+  /** Seconds a race took, or null while it's still going. */
+  time = null;
+  #frames = 0;
+
   constructor(challenge) {
     this.challenge = challenge;
     this.scores = [challenge.score ?? []].flat();
@@ -150,8 +164,13 @@ export class ScoreKeeper {
     return { total: lap * spots + spot, spots };
   }
 
+  #place(ram) {
+    return [this.challenge.finish.x].flat().reduce((sum, spec) => sum + readValue(ram, spec), 0);
+  }
+
   /** Call right after a save state is loaded so the jump isn't scored. */
   sync(ram) {
+    if (this.challenge.finish) this.start ??= this.#place(ram);
     this.lastScores = this.scores.map((spec) => readValue(ram, spec));
     this.lastDamage = this.challenge.damage?.addrs.map((a) => ram[hex(a)]);
     this.lastLives = this.challenge.lives ? readValue(ram, this.challenge.lives) : null;
@@ -160,9 +179,20 @@ export class ScoreKeeper {
     if (this.challenge.race) this.furthest = this.#distance(ram).total;
   }
 
-  /** Call after each frame. Returns 'died' or 'won' when the player should go back to the start. */
-  update(ram) {
+  /** Call after each frame. Returns 'died' or 'won' when the player should go back to the start, or 'finished' at the end of a race. */
+  update(ram, fps = 60) {
     const c = this.challenge;
+    this.#frames++;
+    if (c.finish) {
+      const place = this.#place(ram);
+      if (c.finish.when ? ruleMet(ram, c.finish.when) : place >= c.finish.to) {
+        this.time = this.#frames / fps;
+        this.points = 1000 + RACE_BONUS / this.time;
+        return 'finished';
+      }
+      const way = Math.floor((1000 * (place - this.start)) / (c.finish.to - this.start));
+      this.points = Math.max(this.points, Math.min(990, way));
+    }
     this.scores.forEach((spec, i) => {
       const now = readValue(ram, spec);
       const gain = now - this.lastScores[i];

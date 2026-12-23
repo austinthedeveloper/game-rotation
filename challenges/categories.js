@@ -1,7 +1,7 @@
 // What kind of game each one is, for the filter in the lobby. A game can have several.
 // A variant such as "Super Mario Kart: Battle Mode" shares its game's categories unless it has a line of its own.
 // Shared-screen levels are also Multiplayer, without having to say so here.
-export const CATEGORIES = ['Multiplayer', 'Platformer', 'Racing', 'Fighting', 'Beat \'em up', 'Shooter', 'Sports', 'Adventure', 'Arcade', 'Party'];
+export const CATEGORIES = ['Multiplayer', 'Platformer', 'Racing', 'Race to the end', 'Fighting', 'Beat \'em up', 'Shooter', 'Sports', 'Adventure', 'Arcade', 'Party'];
 
 const games = {
   'A Link to the Past': ['Adventure'],
@@ -46,7 +46,7 @@ const games = {
 };
 
 /** The categories of a challenge, in the order the lobby lists them. */
-export function categoriesOf({ group, seats }) {
+export function categoriesOf({ group, seats, finish }) {
   const own = games[group] ?? games[group.split(': ')[0]] ?? [];
-  return CATEGORIES.filter((c) => own.includes(c) || (c === 'Multiplayer' && seats));
+  return CATEGORIES.filter((c) => own.includes(c) || (c === 'Multiplayer' && seats) || (c === 'Race to the end' && finish));
 }

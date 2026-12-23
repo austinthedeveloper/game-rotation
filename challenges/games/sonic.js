@@ -63,6 +63,12 @@ const competition = (id, title, zone) => {
   };
 };
 
+/** The same act as a race to the signpost, `to` pixels along: 160 past where the camera stops. Only acts scripts/finish.js has finished. */
+const dash = (act, to) => {
+  const { score, explore, maxGain, ...rest } = act;
+  return { ...rest, id: `${act.id}-race`, group: `${act.group}: Race`, goal: `First to the signpost wins. ${act.id.startsWith('sonic1') ? 'B jumps' : 'B jumps. Hold down and tap B to rev up'}`, finish: { x: explore.x, to } };
+};
+
 export default [
   sonic1('green-hill', 'Green Hill Zone', 0),
   sonic1('marble', 'Marble Zone', 2),
@@ -83,6 +89,9 @@ export default [
   sonic3('carnival-night', 'Carnival Night Zone', 3),
   sonic3('icecap', 'IceCap Zone', 5),
   sonic3('launch-base', 'Launch Base Zone', 6),
+  dash(sonic1('green-hill', 'Green Hill Zone', 0), 9567),
+  dash(sonic2('emerald-hill', 'Emerald Hill Zone', 0), 10816),
+  dash(sonic2('aquatic-ruin', 'Aquatic Ruin Zone', 15), 10592),
   versus('emerald-hill', 'Emerald Hill Zone', ''),
   versus('mystic-cave', 'Mystic Cave Zone', '6:right 30 '),
   versus('casino-night', 'Casino Night Zone', '6:down 30 '),

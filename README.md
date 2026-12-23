@@ -49,6 +49,18 @@ your games, the chip data, the browser and your controllers, and says how to fix
   http://localhost:4646/?level=beast-swamp. Level names for the link are the `id`s in `challenges/games/`.
 - `npm start` on another port: set the `PORT` environment variable.
 
+## Races
+
+Entries ending in **: Race** are the same levels with one goal: get to the end first. Everyone has two minutes. Once someone finishes,
+the rest get 15 seconds. Dying puts you back at the last safe spot, not the start. Nobody finishing is fine: whoever got furthest wins.
+Pick **Race to the end** under Category to play only these, or untick them to leave them out.
+
+## Stickers
+
+Rounds and matches hand out stickers, for things like a photo finish, a comeback or the most button presses. The **Sticker book** in the
+lobby shows them all. It's one book for everyone who plays in that browser, and computer players don't fill it. Testing one level
+doesn't earn any. The list and the rules are in `public/js/awards.js`.
+
 ## Scoring
 
 Best score in a round earns 1000, everyone else a proportional share. Solo, you play against your own best.
@@ -74,6 +86,8 @@ Drop the file into `games/`, or any folder inside it. A ROM needs at least one *
 Games without a score pay for something else: damage in the fighting games and Golden Axe, distance in Super Mario Kart, new ground
 covered in Earthworm Jim and Animaniacs. The Sonic games pay for new ground on top of score and rings.
 
+[docs/game-wishlist.md](docs/game-wishlist.md) is a running list of games that would suit this.
+
 ## How it works
 
 | Part | Where |
@@ -83,6 +97,7 @@ covered in Earthworm Jim and Animaniacs. The Sonic games pay for new ground on t
 | Challenge format, score reading, level setup | `public/js/challenge.js` |
 | Built-in challenges, their difficulty, categories and loudness | `challenges/` |
 | Rotation and points rules | `public/js/rotation.js` |
+| Stickers, and where racers restart | `public/js/awards.js`, `public/js/checkpoints.js` |
 | Match flow and lobby | `public/js/game.js` |
 | Working the menus with a controller | `public/js/menu.js` |
 | Local server, start-state builder | `server.js`, `server/` |

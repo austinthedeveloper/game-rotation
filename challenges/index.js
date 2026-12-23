@@ -9,6 +9,7 @@
 //   pads      controllers plugged in, when a level needs more than one
 //   seats     who sits where on a shared screen: [{ pad, name, ...their own scoring fields }]
 //   pairs     a two-seat level that three or four players can play as two separate fights
+//   finish    makes it a race to the end of the level, see ScoreKeeper. Its id ends in -race, and it's rated like the plain level
 //   winText   shown on a win, instead of "Cleared!"
 //   bot       how computer players behave here, if the usual run-right-and-mash won't do (public/js/bot.js)
 //   firmware  chip data the cartridge needs, see firmware/README.md
@@ -23,4 +24,4 @@ const files = fs.readdirSync(folder).filter((f) => f.endsWith('.js')).sort();
 const games = await Promise.all(files.map((f) => import(new URL(f, folder))));
 
 export default games.flatMap((g) => g.default)
-  .map((c) => ({ system: 'snes', ...c, categories: categoriesOf(c), difficulty: difficulty[c.id], volume: volume[c.rom] }));
+  .map((c) => ({ system: 'snes', ...c, categories: categoriesOf(c), difficulty: difficulty[c.id.replace(/-race$/, '')], volume: volume[c.rom] }));

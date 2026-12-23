@@ -26,7 +26,15 @@ const smw = (id, title, level, goal) => ({
   winBonus: 1000,
 });
 
-export default [
+/** The same level as a race to the flag or the goal tape. `to` is how far right that is. */
+const race = (level, to, finish) => {
+  const { score, win, winBonus, ...rest } = level;
+  return { ...rest, id: `${level.id}-race`, group: `${level.group}: Race`, goal: 'First to the end wins. Hold Y to run, B jumps', finish: { ...finish, to } };
+};
+const flag = { x: [{ addr: '0078', size: 1, scale: 256 }, { addr: '0219', size: 1 }], when: { addr: '000f', size: 1, in: [4, 5] } };
+const tape = { x: { addr: '0094', size: 2, order: 'le' }, when: { addr: '1493', size: 1, not: [0] } };
+
+const levels = [
   smb1('1-1', '1-1', 0, 0, 0x25, 'Coins, bricks and Goombas. You know this one.'),
   smb1('2-1', '2-1', 1, 0, 0x28, 'Stomp everything that moves'),
   smb1('2-2', '2-2', 1, 1, 0x01, 'Grab coins, dodge Bloopers'),
@@ -59,4 +67,13 @@ export default [
   smw('hills', 'Football Hills', 16, 'Slide down slopes for combos'),
   smw('rhino', 'Rhino Valley', 34, 'Stomp the Dino-Rhinos'),
   smw('volcano', 'Rocky Slopes', 36, 'Mind the flames'),
+];
+
+// Only levels that scripts/finish.js has played to the end.
+const raceTo = (finish, lengths) => Object.entries(lengths).map(([id, to]) => race(levels.find((l) => l.id === id), to, finish));
+
+export default [
+  ...levels,
+  ...raceTo(flag, { 'smb1-1-1': 3161, 'smb1-2-1': 3193, 'smb1-3-1': 3193, 'smb1-4-1': 3593, 'smb1-5-1': 3177, 'smb1-6-2': 3449 }),
+  ...raceTo(tape, { 'smw-sky': 4825 }),
 ];

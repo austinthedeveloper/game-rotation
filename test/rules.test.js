@@ -5,7 +5,9 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import assert from 'node:assert/strict';
 import { buildRotation, roundPoints, places, fits, roundsWon, seatPlayers } from '../public/js/rotation.js';
-import { readValue, findValue, playerButtons, ScoreKeeper } from '../public/js/challenge.js';
+import { readValue, findValue, playerButtons, ScoreKeeper, scoreText } from '../public/js/challenge.js';
+import { Checkpoints } from '../public/js/checkpoints.js';
+import { STICKERS, StickerBook, matchStickers, roundStickers } from '../public/js/awards.js';
 import { parseScript, BIT } from '../public/js/emulator.js';
 import { nearest } from '../public/js/menu.js';
 import { computerPlayer, seeded } from '../public/js/bot.js';
@@ -144,7 +146,7 @@ test('built-in challenges are well formed', () => {
   assert.equal(new Set(challenges.map((c) => c.id)).size, challenges.length);
   for (const c of challenges) {
     assert.match(c.rom, /^[0-9a-f]{40}$/);
-    assert.ok(c.title && c.group && c.goal && (c.seats ?? [c]).every((s) => s.damage || s.explore || s.outlast || s.race || [s.score].flat().every((spec) => spec?.addr)), c.id);
+    assert.ok(c.title && c.group && c.goal && (c.seats ?? [c]).every((s) => s.damage || s.finish || s.explore || s.outlast || s.race || [s.score].flat().every((spec) => spec?.addr)), c.id);
     assert.ok([1, 2, 3].includes(c.difficulty), `${c.id} has a difficulty`);
     assert.ok(c.lives || c.dead || c.seats || ['NBA Jam', 'Tiny Toon Wacky Sports', 'Super Mario Kart', 'Animaniacs'].includes(c.group), `${c.id} can detect a death`); // nobody dies in sports, races or a walk
     for (const s of c.setup) parseScript(typeof s === 'string' ? s : s.input);
@@ -306,4 +308,73 @@ test('files that cannot be played are reported, not hidden', () => {
   } finally {
     fs.rmSync(games, { recursive: true });
   }
+});
+test('a race pays for how far along you are, then for how soon you finish', () => {
+  const race = { finish: { x: [{ addr: '0000', size: 1, scale: 256 }, { addr: '0001', size: 1 }], to: 1040, when: { addr: '0002', size: 1, in: [4] } } };
+  const run = (frames) => {
+    const ram = new Uint8Array(4);
+    ram[1] = 40;
+    const k = new ScoreKeeper(race);
+    k.sync(ram);
+    ram.set([2, 28]); // 540: half way
+    assert.equal(k.update(ram), null);
+    assert.equal(k.points, 500);
+    assert.equal(scoreText(race, k.points), '50%');
+    ram.set([0, 40]);
+    k.sync(ram); // back at the start after dying
+    for (let i = 2; i < frames; i++) k.update(ram);
+    assert.equal(k.points, 500);
+    ram[2] = 4;
+    assert.equal(k.update(ram), 'finished');
+    return k;
+  };
+  const [quick, slow] = [run(1800), run(3600)];
+  assert.equal(quick.time, 30);
+  assert.equal(scoreText(race, quick.points), '30.0 s');
+  assert.ok(quick.points > slow.points && slow.points > 1000);
+});
+test('racers go back to the last safe spot, or the one before if it is a trap', () => {
+  const c = new Checkpoints('start');
+  const play = (frames, points) => { for (let i = 0; i < frames; i++) c.update(points, () => `at ${points}`); };
+  play(100, 100);
+  assert.equal(c.restart(), 'start'); // not alive for long enough since
+  play(400, 100);
+  play(400, 200);
+  assert.equal(c.restart(), 'at 200');
+  play(10, 200);
+  assert.equal(c.restart(), 'at 100');
+  play(10, 200);
+  assert.equal(c.restart(), 'start');
+  assert.equal(c.restart(), 'start');
+});
+test('stickers go to whoever earned them', () => {
+  const p = (score, more) => ({ score, deaths: 0, time: null, ledLate: null, ...more });
+  const round = (players, more) => roundStickers({ players, ...more }).map(({ player, id }) => `${player} ${id}`);
+  assert.deepEqual(round([p(100), p(98)]), ['0 photo']);
+  assert.deepEqual(round([p(100), p(10, { ledLate: true })]), ['0 runaway']);
+  assert.deepEqual(round([p(100, { ledLate: false, deaths: 3 }), p(80, { ledLate: true })]), ['0 buzzer', '0 phoenix']);
+  assert.deepEqual(round([p(50), p(50)]), ['0 twins', '1 twins']);
+  assert.deepEqual(round([p(0), p(0)]), []);
+  assert.deepEqual(round([p(100), p(70)], { hard: true }), ['0 flawless']);
+  assert.deepEqual(round([p(1800, { time: 37 }), p(600)], { race: true }), ['0 speedy', '0 first']);
+  assert.deepEqual(round([p(120)], { oldBest: 100 }), ['0 record']);
+  assert.deepEqual(round([p(120)]), []);
+
+  const m = (total, halfway, more) => ({ bot: false, total, halfway, deaths: 0, presses: 0, earned: 0, ...more });
+  const match = (history, players) => matchStickers({ history, players }).map(({ player, id }) => `${player} ${id}`);
+  assert.deepEqual(match([[0], [0], [0]], [m(3, 1), m(1, 0)]), ['0 sweep', '1 sport']);
+  assert.deepEqual(match([[1], [0], [0], [0]], [m(3, 0), m(1, 1, { earned: 1 })]), ['0 hattrick', '0 comeback']);
+  assert.deepEqual(match([[1], [0]], [m(2, 1, { deaths: 6, presses: 9 }), m(1, 1, { presses: 5 })]), ['0 masher', '0 stubborn', '1 cool']);
+  assert.deepEqual(match([[]], [m(0, 0)]), []); // nothing to be a good sport about on your own
+  assert.ok(!match([[1]], [m(1, 1, { presses: 5 }), m(2, 1, { bot: true, presses: 500 })]).includes('1 masher'));
+});
+test('the sticker book remembers, and survives nonsense in storage', () => {
+  const store = new Map([['game-rotation:stickers', 'not json']]);
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  const book = new StickerBook(storage);
+  assert.equal(book.add('photo'), true);
+  assert.equal(book.add('photo'), false);
+  assert.equal(new StickerBook(storage).counts.photo, 2);
+  assert.equal(new StickerBook(storage).found, 1);
+  assert.equal(new Set(STICKERS.map((s) => s.id)).size, STICKERS.length);
 });

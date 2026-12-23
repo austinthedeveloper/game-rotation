@@ -33,6 +33,7 @@ have been misleading.
 - `node scripts/find.js <file.ram> 0=0 3=400 5=1200`: finds a number, given what tiles showed.
 - `node scripts/build.js <pattern> <sheet.png>`: builds starting points and shows each one.
 - `node scripts/check.js <folder> <pattern> [shard] [seconds]`: a bot plays with the real scoring.
+- `node scripts/finish.js <folder> <pattern> [shard] [seconds] [seed]`: proves a race can be finished.
 - `node scripts/controllers.js <pattern>`: checks that each player on a shared screen controls something, if need be after a Select tag.
 - `node scripts/volume.js`: measures how loud each game is. Rewrites `challenges/volume.js`.
 - `node scripts/pathfind.js`: plays deep into a level, for a mid-level start. The result goes in `challenges/recordings.js`.
@@ -88,6 +89,16 @@ Start, waits, taps Start eight more times, then runs right holding B. Holding a 
 - Joining often takes a press from each controller: `{"input":"6:start 90","pads":[2]}`.
 - Make sure it's really the two-player mode. Donkey Kong Country looked right and scored both players while controller 2 did
   nothing. In its Team mode player 2 waits for a Select tag. `controllers.js` tries that too before it complains.
+
+## Races
+
+A race is a second entry for a level: same setup, `finish` instead of a score, `: Race` on the group and `-race` on the id. See the
+builders at the end of `super-mario.js` and `sonic.js`.
+
+- It suits levels that run left to right and take a good player under about 50 seconds.
+- `finish.x` is the player's position. `finish.when` is a byte that says the level is over, or leave it out to use `to`.
+- Run `node scripts/finish.js <scratch> '^<id>-race$' 0/1 60`. It plays until it reaches the end and prints where that was, for `to`.
+  Only keep races it has finished. If it can't, try another seed or more time, a few levels at once.
 
 ## When something's off
 

@@ -1,6 +1,8 @@
 import { BIT } from './emulator.js';
 import { computerPlayer } from './bot.js';
-import { ScoreKeeper, playerButtons } from './challenge.js';
+import { ScoreKeeper, playerButtons, scoreText } from './challenge.js';
+import { Checkpoints } from './checkpoints.js';
+import { STICKERS, StickerBook, matchStickers, roundStickers } from './awards.js';
 import { buildRotation, fits, roundPoints, places, roundsWon, seatPlayers } from './rotation.js';
 import { readDevices, deviceName, Presses } from './input.js';
 import { startAudio, beep } from './audio.js';
@@ -23,6 +25,9 @@ const LEVELS = ['', 'Easy', 'Medium', 'Hard'];
 let players = []; // { device, total, console, keeper, ... }
 let tables = []; // this round's screens: { console, seats: [{ pad, player, bot }] }, player is null for a computer stand-in
 let lobbyOpen = true;
+const book = new StickerBook(localStorage);
+const RACE = 120; // seconds a race can last
+const LAST_CALL = 15; // and how long the others get once someone finishes
 let history = []; // who won each round of this match so far, as lists of player indexes
 const presses = new Presses();
 const CONFIRM = BIT.a | BIT.b; // the right and bottom buttons, because controllers disagree on which one is A
@@ -116,8 +121,9 @@ function drawLobby() {
   $('start').disabled = !players.length || !ready.length;
   const rounds = Number($('rounds').value);
   const games = new Set(ready.map((c) => c.group)).size;
-  $('plan').textContent = games ? `${rounds} rounds, ${playTime(rounds * $('seconds').value)} of play, drawn from ${games} ${games === 1 ? 'game' : 'games'}` : '';
+  $('plan').textContent = games ? `${rounds} rounds, ${playTime(rounds * $('seconds').value)} of play, drawn from ${games} ${games === 1 ? 'game' : 'games'}${ready.some((c) => c.finish) ? '. Races can run longer' : ''}` : '';
   drawNote();
+  drawBook();
 
   const groups = new Map();
   for (const c of library.challenges.filter(rightKind)) groups.set(c.group, [...(groups.get(c.group) ?? []), c]);
@@ -149,6 +155,26 @@ function drawLobby() {
   if (!listed.length && groups.size) $('games').append(el('li', {}, el('span', { textContent: show === 'out' ? 'Nothing is left out.' : 'Every game here is left out.' })));
   if (focused) $('games').querySelector(`[data-group="${CSS.escape(focused)}"]`)?.focus();
   if (focusedId?.startsWith('seat-')) ($(focusedId) ?? $('start')).focus(); // the seats were just drawn again
+}
+
+/** Every sticker there is, with the ones still to earn greyed out. */
+function drawBook() {
+  $('found').textContent = `${book.found} of ${STICKERS.length}`;
+  $('book').replaceChildren(...STICKERS.map((s) => {
+    const n = book.counts[s.id] ?? 0;
+    return el('li', { className: n ? '' : 'todo' }, stickerIcon(s), el('div', {}, el('strong', { textContent: n > 1 ? `${s.name} x${n}` : s.name }), el('small', { textContent: s.how })));
+  }));
+}
+function stickerIcon({ icon, name }) { return el('span', { className: 'sticker', textContent: icon, title: name, ariaHidden: 'true' }); }
+const stickerFor = (id) => STICKERS.find((s) => s.id === id);
+
+/** Hands out stickers. Only people's go in the book. */
+function give(stickers) {
+  return stickers.map(({ player, id }) => {
+    const fresh = !isBot(players[player]) && book.add(id);
+    players[player].stickers.push(id);
+    return { player, id, fresh };
+  });
 }
 
 /** Fills a menu, keeping what was chosen. */
@@ -339,11 +365,12 @@ async function playMatch(only) {
       for (const p of players) {
         p.console ??= new Console();
         for (const system of new Set(rotation.map((c) => c.system))) await p.console.prepare(system); // so no round has to wait
-        p.total = 0;
+        Object.assign(p, { total: 0, halfway: 0, deaths: 0, presses: 0, stickers: [] });
       }
       let finished = true;
       for (let i = 0; i < rotation.length && finished; i++) {
         finished = await playRound(rotation[i], i, rotation.length, seconds, rotation[i + 1], only && 'Back to lobby');
+        if (i + 1 === Math.floor(rotation.length / 2)) for (const p of players) p.halfway = p.total;
       }
       again = finished && !only && await showFinal();
     }
@@ -365,6 +392,7 @@ async function playMatch(only) {
 /** Returns false if the match was quit. */
 async function playRound(challenge, index, count, seconds, next, after = next ? `Next: ${next.group}` : 'Final standings') {
   const { group, title, goal } = challenge;
+  if (challenge.finish) seconds = RACE;
   $('bar-game').textContent = `${group}: ${title}`;
   $('bar-goal').textContent = goal;
   $('bar-round').textContent = `Round ${index + 1} of ${count}`;
@@ -381,6 +409,7 @@ async function playRound(challenge, index, count, seconds, next, after = next ? 
     for (const { player: p, pad, name, bot, ...rules } of t.seats) {
       if (!p) continue;
       p.keeper = new ScoreKeeper({ ...challenge, ...rules });
+      p.scoreText = (points) => scoreText(challenge, points);
       p.keeper.sync(t.console.emu.ram);
       drawHud(p);
     }
@@ -396,7 +425,7 @@ async function playRound(challenge, index, count, seconds, next, after = next ? 
 
   if (!await runRound(challenge, state, seconds)) return false;
   sayTime(330, 0.5);
-  await showResults(challenge, after, index, count);
+  await showResults(challenge, after, index, count, count > 1);
   return true;
 }
 
@@ -435,7 +464,7 @@ function drawHud(p) {
   const { points, deaths } = p.keeper;
   if (p.shown === `${points}/${deaths}`) return;
   p.shown = `${points}/${deaths}`;
-  p.scoreEl.textContent = points.toLocaleString();
+  p.scoreEl.textContent = p.scoreText(points);
   p.nameEl.lastChild.textContent = [p.seatName, deaths && `${deaths} ${deaths === 1 ? 'retry' : 'retries'}`].filter(Boolean).join(', ');
 }
 
@@ -448,8 +477,10 @@ function drawLead() {
 function runRound(challenge, state, seconds) {
   const pressed = playerButtons(challenge);
   const { fps } = tables[0].console.emu;
-  const total = Math.round(seconds * fps);
+  let total = Math.round(seconds * fps);
   let frames = 0;
+  let finishers = 0;
+  if (challenge.finish) for (const t of tables) t.checkpoints = new Checkpoints(state);
   let paused = false;
   let stopSteering = () => {};
   const unpause = () => {
@@ -459,7 +490,18 @@ function runRound(challenge, state, seconds) {
     paused = false;
     $('card').hidden = true;
   };
-  for (const p of players) Object.assign(p, { ignored: 0, choosing: false, tapping: 0 });
+  for (const p of players) Object.assign(p, { ignored: 0, choosing: false, tapping: 0, ledLate: null, pressing: 0 });
+  /** Someone got to the end of a race: freeze their screen, and hurry the others along. */
+  const crossLine = (t, p) => {
+    t.done = true;
+    t.console.speaker.clear();
+    finishers++;
+    p.flashEl.textContent = `${['1st', '2nd', '3rd', '4th'][finishers - 1]} in ${p.keeper.time.toFixed(1)} s`;
+    p.flashEl.classList.add('stay');
+    if (finishers > 1) return;
+    total = Math.min(total, frames + Math.round(LAST_CALL * fps));
+    for (const o of players) if (!o.keeper.time) flash(o, `${LAST_CALL} seconds left!`);
+  };
   /**
    * What a player's buttons mean to the game. Select waits until it's let go, then counts as a tap,
    * because holding it might be the start of a pause.
@@ -509,26 +551,37 @@ function runRound(challenge, state, seconds) {
           p.choosing = false;
           return pause('Paused', `Player ${players.indexOf(p) + 1} stopped the clock.`);
         }
+        if (frames === total - Math.round(5 * fps) && !challenge.finish) {
+          const top = Math.max(...players.map((p) => p.keeper.points));
+          for (const p of players) p.ledLate = p.keeper.points === top;
+        }
         for (const t of tables) {
+          if (t.done) continue;
           const inputs = [];
           for (const { player: p, pad, bot } of t.seats) {
-            inputs[pad - 1] = pressed(!p || isBot(p) ? bot() : p.held);
+            const held = !p || isBot(p) ? bot() : p.held;
+            inputs[pad - 1] = pressed(held);
+            if (p && held & ~p.pressing) p.presses++;
+            if (p) p.pressing = held;
           }
           t.console.frame(inputs);
           const { ram } = t.console.emu;
           let restart = false;
           for (const { player: p } of t.seats) {
-            const event = p?.keeper.update(ram);
+            const event = p?.keeper.update(ram, fps);
             if (!event) continue;
+            if (event === 'finished') { crossLine(t, p); break; }
             restart = true;
             flash(p, event === 'won' ? `${challenge.winText ?? (challenge.seats ? 'Knockout!' : 'Cleared!')} +${challenge.winBonus ?? 0}` : 'Try again');
           }
           if (restart) {
-            t.console.emu.loadState(state);
+            t.console.emu.loadState(t.checkpoints?.restart() ?? state);
             for (const { player: p } of t.seats) p?.keeper.sync(t.console.emu.ram);
-          }
+          } else if (t.checkpoints && !t.done) t.checkpoints.update(t.seats[0].player.keeper.points, () => t.console.emu.saveState());
         }
-        if (++frames >= total) finish(true);
+        // nobody has to watch a computer finish
+        const racing = players.filter((p) => !p.keeper.time);
+        if (++frames >= total || (finishers && racing.every(isBot))) finish(true);
       } catch (e) {
         finish(false);
         reject(e);
@@ -576,14 +629,25 @@ function reorder(list, order, placeOf) {
 
 /** Best scores are kept per level and round length. */
 function personalBest(challenge, score) {
-  const key = `best:${challenge.id}:${$('seconds').value}`;
+  const key = `best:${challenge.id}:${challenge.finish ? RACE : $('seconds').value}`;
   const old = Number(localStorage.getItem(key)) || 0;
   if (score > old) localStorage.setItem(key, score);
   return old;
 }
 
-/** @param after what the button to move on says */
-async function showResults(challenge, after, index, count) {
+/** Stickers with who got them, for a card. */
+function stickerRow(given) {
+  return el('ul', { className: 'stickers' }, ...given.map(({ player, id, fresh }) => {
+    const s = stickerFor(id);
+    return el('li', {}, stickerIcon(s), el('div', {}, el('strong', {}, plate(player), s.name), el('small', { textContent: fresh ? `New! ${s.how}` : s.how })));
+  }));
+}
+
+/**
+ * @param after what the button to move on says
+ * @param stickers whether this round can earn any
+ */
+async function showResults(challenge, after, index, count, stickers) {
   const scores = players.map((p) => p.keeper.points);
   const top = Math.max(...scores);
   const solo = players.length === 1;
@@ -591,25 +655,31 @@ async function showResults(challenge, after, index, count) {
   const oldBest = tracked ? personalBest(challenge, top) : 0;
   const points = roundPoints(scores, solo ? oldBest : 0);
   players.forEach((p, i) => { p.total += points[i]; });
+  const given = stickers ? give(roundStickers({
+    hard: challenge.difficulty === 3, race: Boolean(challenge.finish), oldBest,
+    players: players.map((p, i) => ({ score: scores[i], deaths: p.keeper.deaths, time: p.keeper.time, ledLate: p.ledLate })),
+  })) : [];
+  for (const p of players) p.deaths += p.keeper.deaths;
   const place = places(scores);
   history[index] = top > 0 ? players.map((_, i) => i).filter((i) => scores[i] === top && (!solo || top > oldBest)) : [];
   $('bar-strip').replaceChildren(roundStrip(count, index));
 
   const rows = players.map((p, i) => ({
-    player: i, place: place[i], cells: [scores[i].toLocaleString(), `+${points[i].toLocaleString()}`, p.total.toLocaleString()],
+    player: i, place: place[i], cells: [p.scoreText(scores[i]), `+${points[i].toLocaleString()}`, p.total.toLocaleString()],
   })).sort((a, b) => a.place - b.place);
   const standings = board(['Score', 'Earned', 'Total'], rows);
   const go = el('button', { className: 'primary', textContent: after });
-  const number = (n) => n.toLocaleString();
+  const number = (n) => scoreText(challenge, n);
   const best = !tracked || !top && !oldBest ? ''
-    : !oldBest ? 'First record on this level. Next time, that is the score to beat.'
+    : !oldBest ? `First record on this level. Next time, that is the ${challenge.finish ? 'one' : 'score'} to beat.`
+    : challenge.finish ? (top > oldBest ? `New record! The old best was ${number(oldBest)}.` : `The best so far is ${number(oldBest)}.`)
     : top > oldBest ? `New record, ${number(top - oldBest)} better than the old best of ${number(oldBest)}.`
     : top === oldBest ? `Level with the best so far: ${number(oldBest)}.`
     : `${number(oldBest - top)} short of the best so far, ${number(oldBest)}.`;
-  const rule = index === 0 && !solo ? 'The best score earns 1,000. Half of it earns 500.' : '';
+  const rule = index || solo ? '' : challenge.finish ? 'First to the end earns 1,000, and the rest by how close they were.' : 'The best score earns 1,000. Half of it earns 500.';
   const title = el('h2', { textContent: `Round ${index + 1} complete` });
   const STAY = 9000;
-  showCard(title, standings, el('p', { textContent: [best, rule].filter(Boolean).join(' ') }), timeBar(900 + STAY), go);
+  showCard(title, standings, ...(given.length ? [stickerRow(given)] : []), el('p', { textContent: [best, rule].filter(Boolean).join(' ') }), timeBar(900 + STAY), go);
   const later = !solo && index > 0 && setTimeout(() => {
     const totals = players.map((p) => p.total);
     const overall = places(totals);
@@ -624,6 +694,10 @@ async function showResults(challenge, after, index, count) {
 
 /** Returns true for a rematch. */
 async function showFinal() {
+  const given = give(matchStickers({
+    history,
+    players: players.map((p) => ({ bot: isBot(p), total: p.total, halfway: p.halfway, deaths: p.deaths, presses: p.presses, earned: p.stickers.length })),
+  }));
   const totals = players.map((p) => p.total);
   const place = places(totals);
   const won = roundsWon(history, players.length);
@@ -642,7 +716,8 @@ async function showFinal() {
   const again = el('button', { className: 'primary', textContent: 'Rematch' });
   const back = el('button', { textContent: 'Back to lobby' });
   const actions = el('div', { className: 'actions' }, again, back);
-  showCard(roundStrip(history.length), heading, el('p', { textContent: detail }), board([bests ? 'Records' : 'Rounds won', 'Total'], rows), actions);
+  showCard(roundStrip(history.length), heading, el('p', { textContent: detail }), board([bests ? 'Records' : 'Rounds won', 'Total'], rows),
+    ...(given.length ? [stickerRow(given)] : []), actions);
   $('card').classList.add('finale');
   await wait(1800); // the reveal, and so mashing doesn't skip it
   return await choose(again, back) === again;
