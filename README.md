@@ -35,8 +35,8 @@ your games, the chip data, the browser and your controllers, and says how to fix
   the everyone-gets-a-screen versions:
   - 2 to 4 players: **NBA Jam: One Court**, **Super Bomberman: Battle** and **Tiny Toon Wacky Sports: Party**. The computer
     plays any empty spots.
-  - 1 on 1: **Mortal Kombat 3: Versus**, **Street Fighter II: Versus**, **Super Mario Kart: Race** and
-    **Super Mario Kart: Battle Mode**, **Sonic 2 and 3: Versus**, and
+  - 1 on 1: **Mortal Kombat 3: Versus**, **Street Fighter II: Versus**, **Super Mario Kart** (alone, you race
+    the computer) and **Super Mario Kart: Battle Mode**, **Sonic 2 and 3: Versus**, and
     **Arcade Classics: Versus** (Pong and hockey). Three or four players get two screens at once.
   - Two on the same side, scored separately: **Golden Axe 1, 2 and 3: Team** and **Altered Beast: Team**. These also split
     into two screens.
@@ -75,7 +75,7 @@ Drop the file into `games/`, or any folder inside it. A ROM needs at least one *
   Super Ninja Boy, Final Fight Guy, Gradius III, Zelda: A Link to the Past, Mortal Kombat 3, NBA Jam, Paperboy 2,
   Donkey Kong Country 1-3, Earthworm Jim 1-2, Street Fighter II, Super Bomberman, We're Back!, Buster Busts Loose,
   Tiny Toon Wacky Sports, Super Mario Kart.
-  Genesis: Sonic the Hedgehog 1-3, Sonic 3D Blast, Sonic Spinball, Golden Axe 1-3, Altered Beast, Arcade Classics, Animaniacs.
+  Genesis: Sonic the Hedgehog 1-3, Sonic 3D Blast, Sonic Spinball, Golden Axe 1-3, Altered Beast, Arcade Classics.
   Matched by the checksum of the game inside, zipped or not, so a different region or revision won't match.
 - **Your own**: use the studio (http://localhost:4646/studio.html). Play to a starting point, tell it the score you see
   on screen a couple of times, save. These live in `data/custom/`, also not committed.
@@ -84,7 +84,7 @@ Drop the file into `games/`, or any folder inside it. A ROM needs at least one *
   `.claude/skills/` walks it through finding the levels and the score, and testing them. It's a good guide for people too.
 
 Games without a score pay for something else: damage in the fighting games and Golden Axe, distance in Super Mario Kart, new ground
-covered in Earthworm Jim and Animaniacs. The Sonic games pay for new ground on top of score and rings.
+covered in Earthworm Jim. The Sonic games pay for new ground on top of score and rings.
 
 [docs/game-wishlist.md](docs/game-wishlist.md) is a running list of games that would suit this.
 

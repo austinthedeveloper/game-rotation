@@ -2,7 +2,6 @@
 export const volume = {
   '6d4f10a8b10e10dbe624cb23cf03b88bb8252973': 1.98, // A Link to the Past
   '38945360d824d2fb9535b4fd7f25b9aa9b32f019': 0.77, // Altered Beast
-  'd1f7af6895e42d158e2342cb417b44fe0bd8dca2': 1.17, // Animaniacs
   'ec29aec7848dbcea6678adb4b31deba0a6ecf1e2': 1.79, // Arcade Classics
   '04bf92b242ba965c453b6eb13d522afb7db7996b': 1.22, // Buster Busts Loose
   'cd606e77ab2034438e06891cd2d067dad69b4d1a': 2.22, // Donkey Kong Country

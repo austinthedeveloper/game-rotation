@@ -46,7 +46,7 @@ export function roundsWon(history, count) {
 /** Whether a challenge can be played by this many people. Shared-screen ones need the right number of seats. */
 export function fits(challenge, players) {
   if (!challenge.seats) return true;
-  return challenge.pairs ? players >= 2 : players === challenge.seats.length;
+  return challenge.pairs ? players >= (challenge.solo ? 1 : 2) : players === challenge.seats.length;
 }
 
 /**

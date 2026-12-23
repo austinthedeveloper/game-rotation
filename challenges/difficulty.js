@@ -4,11 +4,11 @@
 const wacky = (event) => [1, 2, 3, 4].map((n) => `wacky-${n}-${event}`).join(' ');
 
 const EASY = `
-  sonic1-green-hill sonic2-emerald-hill sonic3-angel-island sonic3-icecap sonic3d-rusty-ruin sonic3d-spring-stadium animaniacs-tower animaniacs-lot
+  sonic1-green-hill sonic2-emerald-hill sonic3-angel-island sonic3-icecap sonic3d-rusty-ruin sonic3d-spring-stadium
   sonic2versus-emerald-hill sonic3versus-azure-lake sonic3versus-balloon-park sonic3versus-desert-palace
   classics-pong classics-pong-barriers classics-hockey spinball-toxic-caves
   smb1-1-1 smb1-2-1 smb3-1-1 smw-plains smw-cave smw-hills
-  finalfight-car finalfight-glass nbajam-suns nbajam-bulls nbajam-hornets kart-mario-1 kart-mario-1-shared kart-donut-1 kart-donut-1-shared
+  finalfight-car finalfight-glass nbajam-suns nbajam-bulls nbajam-hornets kart-mario-1 kart-donut-1
   court-4-suns court-4-nuggets court-3-suns court-3-nuggets court-2-suns court-2-nuggets court-team-suns court-team-nuggets
   dkc1-jungle dkc1-jungle-team dkc2-pirate dkc2-pirate-team dkc3-limbo dkc3-limbo-team dkc3-riverside dkc3-riverside-team
   battle-1-normal battle-2-normal battle-3-normal battle-4-normal buster-school wereback-parade
@@ -29,7 +29,7 @@ const MEDIUM = `
   dkc2-lockjaw dkc2-lockjaw-team dkc3-mill dkc3-snow dkc3-snow-team dkc3-tree dkc3-reef dkc3-waterfall
   ewj1-junk ewj2-tangerines ewj2-paper ewj2-soil ewj2-villi ewj2-flying
   sf2-ryu sf2-honda sf2-guile sf2versus-ryu-ken sf2versus-blanka-chunli sf2versus-guile-dhalsim
-  kart-ghost-1 kart-ghost-1-shared kart-koopa-1 kart-koopa-1-shared kart-choco-1 kart-vanilla-1
+  kart-ghost-1 kart-koopa-1 kart-choco-1 kart-vanilla-1
   kart-battle-1 kart-battle-2 kart-battle-3 kart-battle-4
   bomberman-1-1 bomberman-1-1-coop bomberman-2-1 bomberman-2-1-coop
   battle-2-bomb battle-3-bomb battle-4-bomb battle-2-belt battle-3-belt battle-4-belt

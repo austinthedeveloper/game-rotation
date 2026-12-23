@@ -13,20 +13,19 @@ const driving = (pad) => ({
   race: { lap: `1${pad - 1}c1`, spot: `1${pad - 1}c0`, spots: '0148', points: 10 },
   win: { ...byte(`1${pad - 1}c1`), in: [133] },
 });
-const race = (id, title, track, scenery, { shared = false } = {}) => ({
-  id: `kart-${id}${shared ? '-shared' : ''}`, ...kart, group: `Super Mario Kart${shared ? ': Race' : ''}`, title,
+// Always the two-player split screen: with one player, the game fills the bottom half with a map.
+const race = (id, title, track, scenery) => ({
+  id: `kart-${id}`, ...kart, group: 'Super Mario Kart', title,
   goal: 'Distance pays 10 a stretch, so keep moving the right way. A uses items',
-  winBonus: 1000, winText: 'Finished!',
+  winBonus: 1000, winText: 'Finished!', pads: 2, pairs: true, solo: true,
   setup: [
-    ...(shared ? [
-      '600 6:start 180 6:down 40 4*(6:b 60) 140 6:b 400',
-      { input: '6:b 120 6:b 200', pads: [2] },
-      '6:b 200',
-    ] : ['600 6:start 180 6*(6:b 120) 100']),
+    '600 6:start 180 6:down 40 4*(6:b 60) 140 6:b 400',
+    { input: '6:b 120 6:b 200', pads: [2] },
+    '6:b 200',
     { input: '6:b 420', hold: onTrack(track, scenery) },
     '150',
   ],
-  ...(shared ? { pads: 2, pairs: true, seats: [1, 2].map((pad) => ({ pad, name: PLAYERS[pad - 1], ...driving(pad) })) } : driving(1)),
+  seats: PLAYERS.map((name, i) => ({ pad: i + 1, name, ...driving(i + 1) })),
 });
 
 // ---------------------------------------------------------------- Battle Mode
@@ -46,7 +45,6 @@ const battle = (course, title) => ({
   })),
 });
 
-const shared = { shared: true };
 export default [
   race('mario-1', 'Mario Circuit 1', 0x07, MARIO),
   race('donut-1', 'Donut Plains 1', 0x13, DONUT),
@@ -56,10 +54,6 @@ export default [
   race('koopa-1', 'Koopa Beach 1', 0x0d, KOOPA),
   race('vanilla-1', 'Vanilla Lake 1', 0x0c, VANILLA),
   race('rainbow', 'Rainbow Road', 0x05, RAINBOW),
-  race('mario-1', 'Mario Circuit 1', 0x07, MARIO, shared),
-  race('donut-1', 'Donut Plains 1', 0x13, DONUT, shared),
-  race('ghost-1', 'Ghost Valley 1', 0x10, GHOST, shared),
-  race('koopa-1', 'Koopa Beach 1', 0x0d, KOOPA, shared),
   battle(1, 'Battle Course 1'),
   battle(2, 'Battle Course 2'),
   battle(3, 'Battle Course 3'),

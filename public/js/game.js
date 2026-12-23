@@ -651,7 +651,7 @@ async function showResults(challenge, after, index, count, stickers) {
   const scores = players.map((p) => p.keeper.points);
   const top = Math.max(...scores);
   const solo = players.length === 1;
-  const tracked = !challenge.seats && !players.some((p) => isBot(p));
+  const tracked = (!challenge.seats || solo) && !players.some((p) => isBot(p));
   const oldBest = tracked ? personalBest(challenge, top) : 0;
   const points = roundPoints(scores, solo ? oldBest : 0);
   players.forEach((p, i) => { p.total += points[i]; });

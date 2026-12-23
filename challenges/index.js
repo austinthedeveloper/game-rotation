@@ -10,6 +10,7 @@
 //   seats     who sits where on a shared screen: [{ pad, name, ...their own scoring fields }]
 //   pairs     a two-seat level that three or four players can play as two separate fights
 //   finish    makes it a race to the end of the level, see ScoreKeeper. Its id ends in -race, and it's rated like the plain level
+//   solo      a level for pairs that one player can play too, against the computer
 //   winText   shown on a win, instead of "Cleared!"
 //   bot       how computer players behave here, if the usual run-right-and-mash won't do (public/js/bot.js)
 //   firmware  chip data the cartridge needs, see firmware/README.md

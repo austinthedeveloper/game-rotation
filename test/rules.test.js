@@ -148,7 +148,7 @@ test('built-in challenges are well formed', () => {
     assert.match(c.rom, /^[0-9a-f]{40}$/);
     assert.ok(c.title && c.group && c.goal && (c.seats ?? [c]).every((s) => s.damage || s.finish || s.explore || s.outlast || s.race || [s.score].flat().every((spec) => spec?.addr)), c.id);
     assert.ok([1, 2, 3].includes(c.difficulty), `${c.id} has a difficulty`);
-    assert.ok(c.lives || c.dead || c.seats || ['NBA Jam', 'Tiny Toon Wacky Sports', 'Super Mario Kart', 'Animaniacs'].includes(c.group), `${c.id} can detect a death`); // nobody dies in sports, races or a walk
+    assert.ok(c.lives || c.dead || c.seats || ['NBA Jam', 'Tiny Toon Wacky Sports'].includes(c.group), `${c.id} can detect a death`); // nobody dies in sports, races or a walk
     for (const s of c.setup) parseScript(typeof s === 'string' ? s : s.input);
   }
 });
@@ -157,6 +157,7 @@ test('shared challenges only come up with the right number of players', () => {
   const court = { seats: [{}, {}, {}] };
   assert.deepEqual([1, 2, 3, 4].map((n) => fits(court, n)), [false, false, true, false]);
   assert.deepEqual([1, 2, 3, 4].map((n) => fits({ seats: [{}, {}], pairs: true }, n)), [false, true, true, true]);
+  assert.ok(fits({ seats: [{}, {}], pairs: true, solo: true }, 1));
   assert.ok(fits({}, 1));
 });
 test('pairs meet every opponent, and an odd player out sits alone', () => {

@@ -6,7 +6,6 @@ export const CATEGORIES = ['Multiplayer', 'Platformer', 'Racing', 'Race to the e
 const games = {
   'A Link to the Past': ['Adventure'],
   'Altered Beast': ['Beat \'em up'],
-  Animaniacs: ['Platformer'],
   'Arcade Classics': ['Arcade', 'Shooter'],
   'Arcade Classics: Versus': ['Arcade', 'Sports'],
   'Buster Busts Loose': ['Platformer'],
