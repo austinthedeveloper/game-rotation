@@ -8,6 +8,7 @@ SNES game on their own emulator. When the clock runs out, the scores are compare
 1. Install [Node.js](https://nodejs.org) 22 or newer.
 2. In this folder, run `npm install`.
 3. Put your own SNES game files (`.sfc` or `.smc`) in `games/`. They have to be your own copies: none come with this project.
+   Folders inside `games/` are searched too, however deep, so organise them any way you like.
 4. Only for Super Mario Kart: put your copy of its chip data in `firmware/`. [firmware/README.md](firmware/README.md) explains.
 5. Run `npm start`.
 
@@ -38,7 +39,7 @@ Dying puts you back at the start of the level with your points kept.
 
 ## Adding games
 
-Drop the file into `games/`. A ROM needs at least one *challenge*: a starting point, and where the game keeps its score in memory.
+Drop the file into `games/`, or any folder inside it. A ROM needs at least one *challenge*: a starting point, and where the game keeps its score in memory.
 
 - **Built in** (one file per game in `challenges/games/`): Super Mario All-Stars + World, Super R-Type, Super Empire Strikes Back,
   Super Ninja Boy, Final Fight Guy, Gradius III, Zelda: A Link to the Past, Mortal Kombat 3, NBA Jam, Paperboy 2,

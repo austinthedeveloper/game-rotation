@@ -6,23 +6,23 @@ import { fileURLToPath } from 'node:url';
 import createCore from '../node_modules/romdev-platform-snes/wasm/snes9x_libretro.js';
 import { Emulator } from '../public/js/emulator.js';
 import builtIn from '../challenges/index.js';
-import { Library, readFirmware } from '../server/library.js';
+import { Library, readFirmware, readRom } from '../server/library.js';
 
 export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+/** @param romName any part of the file's name or folder, or its full path */
 export async function boot(romName, pads = 1) {
-  const games = path.join(ROOT, 'games');
-  const file = fs.readdirSync(games).find((f) => f.toLowerCase().includes(romName.toLowerCase()));
+  const file = new Library().roms().map((r) => r.file).find((f) => f.toLowerCase().includes(romName.toLowerCase()));
   if (!file) throw new Error(`No ROM matching "${romName}"`);
   const emu = await Emulator.create(createCore, {}, readFirmware());
-  emu.loadRom(fs.readFileSync(path.join(games, file)), pads);
+  emu.loadRom(readRom(file), pads);
   return emu;
 }
 
 /** The user's games and the built-in challenges they have the ROM for, narrowed by a pattern matched against ids. */
 export function challengesFor(pattern = '') {
   const library = new Library();
-  const files = new Map(library.roms().map((r) => [r.id, path.basename(r.file)]));
+  const files = new Map(library.roms().map((r) => [r.id, r.file]));
   const list = builtIn.filter((c) => files.has(c.rom) && new RegExp(pattern).test(c.id));
   if (!list.length) throw new Error(`No challenge matches "${pattern}"`);
   return { library, list, fileOf: (c) => files.get(c.rom) };

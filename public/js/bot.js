@@ -27,8 +27,13 @@ export function computerPlayer({
   };
 }
 
-/** Repeatable random numbers for tests and tools. */
+/** Repeatable random numbers for tests and tools (mulberry32). */
 export function seeded(seed) {
-  let s = seed * 7919;
-  return () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
+  let s = seed | 0;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
+  };
 }

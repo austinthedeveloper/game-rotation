@@ -26,9 +26,20 @@ export function readFirmware() {
     .map((f) => [f, fs.readFileSync(path.join(FIRMWARE, f))]));
 }
 
+/** Paths of all ROMs under a folder, however deep. Folders starting with a dot are skipped. */
+function findRoms(folder) {
+  return fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(folder, entry.name);
+    if (entry.name.startsWith('.')) return [];
+    if (entry.isDirectory()) return findRoms(full);
+    return /\.(sfc|smc|fig|swc)$/i.test(entry.name) ? [full] : [];
+  });
+}
+
 export class Library {
-  constructor() {
-    fs.mkdirSync(GAMES, { recursive: true });
+  constructor(games = GAMES) {
+    this.games = games;
+    fs.mkdirSync(games, { recursive: true });
     fs.mkdirSync(STATES, { recursive: true });
     fs.mkdirSync(CUSTOM, { recursive: true });
     this.hashes = new Map(); // file|size|mtime -> sha1
@@ -38,14 +49,18 @@ export class Library {
     this.workers = 0;
   }
 
+  /** Every ROM in the games folder and the folders inside it. A second copy of the same ROM is ignored. */
   roms() {
-    return fs.readdirSync(GAMES).filter((f) => /\.(sfc|smc|fig|swc)$/i.test(f)).map((f) => {
-      const file = path.join(GAMES, f);
+    const found = new Map();
+    for (const file of findRoms(this.games)) {
       const { size, mtimeMs } = fs.statSync(file);
-      const key = `${f}|${size}|${mtimeMs}`;
+      const key = `${file}|${size}|${mtimeMs}`;
       if (!this.hashes.has(key)) this.hashes.set(key, crypto.createHash('sha1').update(readRom(file)).digest('hex'));
-      return { id: this.hashes.get(key), file, name: f.replace(/\.[^.]+$/, '').replace(/\s*\([^)]*\)/g, '') };
-    });
+      const id = this.hashes.get(key);
+      const name = path.basename(file).replace(/\.[^.]+$/, '').replace(/\s*\([^)]*\)/g, '');
+      if (!found.has(id)) found.set(id, { id, file, name });
+    }
+    return [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
   }
 
   custom() {

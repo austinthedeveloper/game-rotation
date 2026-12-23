@@ -1,9 +1,14 @@
 import test from 'node:test';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import assert from 'node:assert/strict';
 import { buildRotation, roundPoints, places, fits, seatPlayers } from '../public/js/rotation.js';
 import { readValue, findValue, ScoreKeeper } from '../public/js/challenge.js';
 import { parseScript, BIT } from '../public/js/emulator.js';
+import { computerPlayer, seeded } from '../public/js/bot.js';
 import challenges from '../challenges/index.js';
+import { Library } from '../server/library.js';
 
 test('rotation never plays the same game twice in a row and spreads games evenly', () => {
   for (let i = 0; i < 200; i++) {
@@ -141,4 +146,31 @@ test('pairs meet every opponent, and an odd player out sits alone', () => {
   assert.equal(met.size, 6);
   const alone = [0, 1, 2].map((r) => seatPlayers(duel, ['a', 'b', 'c'], r).find((t) => t.length === 1)[0]);
   assert.deepEqual([...alone].sort(), ['a', 'b', 'c']);
+});
+test('a seeded computer player is repeatable and keeps using all its buttons', () => {
+  const play = (seed) => { const next = computerPlayer({ random: seeded(seed) }); return Array.from({ length: 6000 }, next); };
+  assert.deepEqual(play(1), play(1));
+  for (const seed of [1, 2, 3, 4]) {
+    const late = play(seed).slice(3000);
+    for (const b of ['left', 'right', 'up', 'down', 'y', 'b', 'a']) assert.ok(late.some((m) => m & BIT[b]), `seed ${seed} presses ${b}`);
+  }
+});
+test('games are found in nested folders, once each', () => {
+  const games = fs.mkdtempSync(path.join(os.tmpdir(), 'games-'));
+  try {
+    const add = (name, text) => {
+      fs.mkdirSync(path.dirname(path.join(games, name)), { recursive: true });
+      fs.writeFileSync(path.join(games, name), text);
+    };
+    add('Top (USA).sfc', 'one');
+    add('snes/platformers/a/Deep (USA) (Rev 1).SMC', 'two');
+    add('snes/copy/Top again.sfc', 'one');
+    add('snes/notes.txt', 'three');
+    add('.trash/Gone.sfc', 'four');
+    const found = new Library(games).roms();
+    assert.equal(found.length, 2);
+    assert.ok(found.some((r) => r.name === 'Deep'));
+  } finally {
+    fs.rmSync(games, { recursive: true });
+  }
 });
