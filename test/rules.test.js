@@ -45,6 +45,26 @@ test('score keeper banks gains across resets, deaths and wins', () => {
   ram[0] = 2; ram[2] = 1; assert.equal(k.update(ram), 'won');
   assert.deepEqual([k.points, k.deaths, k.wins], [77, 1, 1]);
 });
+test('a win rule can fire when a value changes', () => {
+  const ram = new Uint8Array(16);
+  const k = new ScoreKeeper({ score: { addr: '0', size: 1 }, win: [{ addr: '5', size: 1, in: [8] }, { addr: '4', size: 1, not: [6] }], winBonus: 5 });
+  ram[4] = 6; k.sync(ram);
+  assert.equal(k.update(ram), null);
+  ram[4] = 33;
+  assert.equal(k.update(ram), 'won');
+  assert.equal(k.points, 5);
+});
+test('left-aligned digits stop at the first blank', () => {
+  const ram = Uint8Array.from([3, 9, 6, 9, 1, 9, 0, 9, 5, 9]); // "250", a blank, then leftovers
+  assert.equal(readValue(ram, { addr: '0', size: 5, format: 'digits', zero: 1, stride: 2, align: 'left' }), 250);
+});
+test('several scores all pay', () => {
+  const ram = new Uint8Array(16);
+  const k = new ScoreKeeper({ score: [{ addr: '0', size: 1, scale: 100 }, { addr: '1', size: 1, scale: 20 }] });
+  k.sync(ram);
+  ram[0] = 1; ram[1] = 5; k.update(ram);
+  assert.equal(k.points, 200);
+});
 test('damage pays for drops only', () => {
   const ram = new Uint8Array(16);
   const k = new ScoreKeeper({ score: { addr: '0', size: 1 }, damage: { addrs: ['3'], scale: 20 } });
@@ -63,8 +83,8 @@ test('built-in challenges are well formed', () => {
   assert.equal(new Set(challenges.map((c) => c.id)).size, challenges.length);
   for (const c of challenges) {
     assert.match(c.rom, /^[0-9a-f]{40}$/);
-    assert.ok(c.title && c.group && c.goal && c.score.addr, c.id);
-    assert.ok(c.lives || c.dead, `${c.id} can detect a death`);
+    assert.ok(c.title && c.group && c.goal && (c.damage || [c.score].flat().every((spec) => spec.addr)), c.id);
+    assert.ok(c.lives || c.dead || c.group === 'NBA Jam', `${c.id} can detect a death`); // nobody dies in NBA Jam
     for (const s of c.setup) parseScript(typeof s === 'string' ? s : s.input);
   }
 });

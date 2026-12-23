@@ -23,6 +23,8 @@ button.primary { background: var(--p3); border-color: var(--p3); color: #221a00;
 .masthead p { color: var(--dim); font-size: 19px; margin-top: 12px; }
 .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .slot { --c: var(--line); border: 2px dashed var(--line); border-radius: 10px; padding: 16px; min-height: 124px; display: flex; flex-direction: column; justify-content: space-between; color: var(--dim); }
+.slot { gap: 8px; }
+.slot button { color: var(--text); }
 .slot b { font: 700 40px/1 var(--display); }
 .slot.joined { border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 18%, var(--ink)); color: var(--text); }
 .slot.joined b { color: var(--c); }
@@ -33,8 +35,11 @@ button.primary { background: var(--p3); border-color: var(--p3); color: #221a00;
 .note.bad { color: #ff9a92; }
 .shelf { border-top: 1px solid var(--line); padding-top: 24px; }
 .shelf h2 { font: 700 22px var(--display); }
-.shelf li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.shelf li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .shelf li span { color: var(--dim); }
+.shelf label { flex: 1; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.shelf input { width: 20px; height: 20px; margin: 0; accent-color: var(--p3); }
+.shelf .off label { color: var(--dim); text-decoration: line-through; }
 .shelf a { display: inline-block; margin-top: 16px; }
 
 /* stage */

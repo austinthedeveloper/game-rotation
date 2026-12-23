@@ -28,10 +28,11 @@ export function runSetup(emu, steps, onFrame) {
 
 /**
  * Reads a number from RAM.
- * spec: { addr: hex, size: bytes, format: 'int'|'bcd'|'digits', order: 'le'|'be', scale, zero, stride }
+ * spec: { addr: hex, size: bytes, format: 'int'|'bcd'|'digits', order: 'le'|'be', scale, zero, stride, align }
  *  int    - plain binary
  *  bcd    - two decimal digits per byte
  *  stride - bytes between digits/bytes, default 1 (2 when a game keeps one digit per 16-bit word)
+ *  align  - 'left' for digits that start at addr and end at the first non-digit, like text on screen
  *  digits - one digit per byte; `zero` is the byte that means "0", other non-digits read as blank
  */
 export function readValue(ram, spec) {
@@ -43,7 +44,9 @@ export function readValue(ram, spec) {
     if (spec.format === 'bcd') value = value * 100 + (byte >> 4) * 10 + (byte & 15);
     else if (spec.format === 'digits') {
       const d = byte - (spec.zero ?? 0);
-      value = value * 10 + (d >= 0 && d <= 9 ? d : 0);
+      const isDigit = d >= 0 && d <= 9;
+      if (!isDigit && spec.align === 'left') break;
+      value = value * 10 + (isDigit ? d : 0);
     } else value = value * 256 + byte;
   }
   return value * (spec.scale ?? 1);
@@ -86,16 +89,22 @@ export function findValue(ram, value) {
   return found;
 }
 
+const ruleMet = (ram, rule) => {
+  const value = readValue(ram, rule);
+  return rule.in ? rule.in.includes(value) : !rule.not.includes(value);
+};
+
 /**
  * Turns raw RAM into round points. Only increases count, so points already earned survive
  * a death, a game-over reset, or being put back at the start.
  *
- * Challenge fields used: score (spec), lives (spec), dead / win ({ ...spec, in: [values] }), winBonus, maxGain,
+ * Challenge fields used: score (spec, or a list of specs that all pay), lives (spec), dead / win ({ ...spec, in: [values] } or { ...spec, not: [values] }; win may be a list, any of which counts), winBonus, maxGain,
  * damage ({ addrs: [hex], scale }): bytes such as enemy HP that pay `scale` points for each point they fall.
  */
 export class ScoreKeeper {
   constructor(challenge) {
     this.challenge = challenge;
+    this.scores = [challenge.score ?? []].flat();
     this.points = 0;
     this.deaths = 0;
     this.wins = 0;
@@ -103,7 +112,7 @@ export class ScoreKeeper {
 
   /** Call right after a save state is loaded so the jump isn't scored. */
   sync(ram) {
-    this.lastScore = readValue(ram, this.challenge.score);
+    this.lastScores = this.scores.map((spec) => readValue(ram, spec));
     this.lastDamage = this.challenge.damage?.addrs.map((a) => ram[hex(a)]);
     this.lastLives = this.challenge.lives ? readValue(ram, this.challenge.lives) : null;
   }
@@ -111,10 +120,12 @@ export class ScoreKeeper {
   /** Call after each frame. Returns 'died' or 'won' when the player should go back to the start. */
   update(ram) {
     const c = this.challenge;
-    const score = readValue(ram, c.score);
-    const gain = score - this.lastScore;
-    if (gain > 0 && gain <= (c.maxGain ?? 100000)) this.points += gain;
-    this.lastScore = score;
+    this.scores.forEach((spec, i) => {
+      const now = readValue(ram, spec);
+      const gain = now - this.lastScores[i];
+      if (gain > 0 && gain <= (c.maxGain ?? 100000)) this.points += gain;
+      this.lastScores[i] = now;
+    });
 
     c.damage?.addrs.forEach((a, i) => {
       const now = ram[hex(a)];
@@ -122,12 +133,12 @@ export class ScoreKeeper {
       this.lastDamage[i] = now;
     });
 
-    if (c.win && c.win.in.includes(readValue(ram, c.win))) {
+    if (c.win && [c.win].flat().some((rule) => ruleMet(ram, rule))) {
       this.wins++;
       this.points += c.winBonus ?? 0;
       return 'won';
     }
-    let died = Boolean(c.dead && c.dead.in.includes(readValue(ram, c.dead)));
+    let died = Boolean(c.dead && ruleMet(ram, c.dead));
     if (c.lives) {
       const lives = readValue(ram, c.lives);
       died ||= lives === this.lastLives - 1;

@@ -21,36 +21,66 @@ let players = []; // { device, total, console, keeper, ... }
 let lobbyOpen = true;
 const presses = new Presses();
 
-// ?bots=2 adds computer players that mash buttons, for trying the game without a full room.
+const isBot = (p) => p.device.startsWith('bot');
+let botCount = 0;
+const addBot = () => { if (players.length < MAX_PLAYERS) players.push({ device: `bot${botCount++}` }); };
+
+// ?bots=2 starts the lobby with computer players already in it.
 const bots = Math.min(MAX_PLAYERS, Number(new URLSearchParams(location.search).get('bots')) || 0);
-for (let i = 0; i < bots; i++) players.push({ device: `bot${i}` });
+for (let i = 0; i < bots; i++) addBot();
+
+// Games switched off in the lobby. Remembered in this browser until switched back on.
+const OFF_KEY = 'game-rotation:off';
+let off = new Set();
+try { off = new Set(JSON.parse(localStorage.getItem(OFF_KEY)) ?? []); } catch { /* start with everything on */ }
+function setOff(group, isOff) {
+  if (isOff) off.add(group); else off.delete(group);
+  try { localStorage.setItem(OFF_KEY, JSON.stringify([...off])); } catch { /* still applies until reload */ }
+}
+const playable = () => library.challenges.filter((c) => c.ready && !off.has(c.group));
 
 // ------------------------------------------------------------------ lobby
 function drawLobby() {
   $('slots').replaceChildren(...Array.from({ length: MAX_PLAYERS }, (_, i) => {
     const p = players[i];
     const li = el('li', { className: p ? 'slot joined' : 'slot' }, el('b', { textContent: i + 1 }),
-      el('span', { textContent: p ? (p.device.startsWith('bot') ? 'Computer' : deviceName(p.device)) : 'Press A to join' }));
+      el('span', { textContent: p ? (isBot(p) ? 'Computer' : deviceName(p.device)) : 'Press A to join' }));
     if (p) li.style.setProperty('--c', COLORS[i]);
+    if (p && isBot(p)) {
+      const remove = el('button', { textContent: 'Remove', ariaLabel: `Remove computer player ${i + 1}` });
+      remove.onclick = () => { players = players.filter((o) => o !== p); drawLobby(); };
+      li.append(remove);
+    } else if (!p && i === players.length) {
+      const add = el('button', { textContent: 'Add computer' });
+      add.onclick = () => { addBot(); drawLobby(); };
+      li.append(add);
+    }
     return li;
   }));
-  const ready = library.challenges.filter((c) => c.ready);
   const building = library.challenges.filter((c) => !c.ready && !c.error).length;
   const broken = library.challenges.filter((c) => c.error);
-  $('start').disabled = !players.length || !ready.length;
+  $('start').disabled = !players.length || !playable().length;
   const note = $('lobby-note');
   note.classList.toggle('bad', Boolean(broken.length));
   note.textContent = !library.roms.length ? 'Put SNES ROMs (.sfc or .smc) in the games folder, then reload.'
     : broken.length ? `${broken.length} challenges could not be prepared: ${broken[0].error}`
     : building ? `Preparing levels: ${building} to go. You can start with the ones that are ready.`
+    : library.challenges.length && library.challenges.every((c) => off.has(c.group)) ? 'Every game is switched off. Switch at least one on to play.'
     : players.length ? 'Press B to leave. Anyone who has joined can press Start.'
     : 'Controllers show up after you press a button. On a keyboard, X is A and Enter is Start.';
 
   const groups = new Map();
   for (const c of library.challenges) groups.set(c.group, (groups.get(c.group) ?? 0) + 1);
-  const rows = [...groups].map(([name, n]) => [name, `${n} ${n === 1 ? 'level' : 'levels'}`]);
-  for (const r of library.roms) if (!r.challenges) rows.push([r.name, 'Needs a challenge']);
-  $('games').replaceChildren(...rows.map(([a, b]) => el('li', {}, a, el('span', { textContent: b }))));
+  const focused = document.activeElement?.dataset?.group;
+  $('games').replaceChildren(...[...groups].map(([name, n]) => {
+    const box = el('input', { type: 'checkbox', checked: !off.has(name) });
+    box.dataset.group = name;
+    box.onchange = () => { setOff(name, !box.checked); drawLobby(); };
+    return el('li', { className: box.checked ? '' : 'off' },
+      el('label', {}, box, name), el('span', { textContent: box.checked ? `${n} ${n === 1 ? 'level' : 'levels'}` : 'Off' }));
+  }), ...library.roms.filter((r) => !r.challenges)
+    .map((r) => el('li', {}, r.name, el('span', { textContent: 'Needs a challenge' }))));
+  if (focused) $('games').querySelector(`[data-group="${CSS.escape(focused)}"]`)?.focus();
 }
 
 async function refreshLibrary() {
@@ -69,7 +99,7 @@ setInterval(() => {
   let changed = false;
   const before = players.length;
   const connected = readDevices();
-  players = players.filter((p) => p.device.startsWith('bot') || connected.has(p.device));
+  players = players.filter((p) => isBot(p) || connected.has(p.device));
   changed = players.length !== before;
   for (const [device, mask] of presses.poll()) {
     const joined = players.some((p) => p.device === device);
@@ -117,10 +147,11 @@ function flash(p, text) {
 function botInput(p) {
   if ((p.botLeft = (p.botLeft ?? 0) - 1) <= 0) {
     const r = Math.random();
-    p.botMask = (r < 0.65 ? BIT.right : r < 0.75 ? BIT.left : r < 0.87 ? BIT.up : BIT.down) | (Math.random() < 0.6 ? BIT.b : 0);
+    p.botMask = (r < 0.65 ? BIT.right : r < 0.75 ? BIT.left : r < 0.87 ? BIT.up : BIT.down) | (Math.random() < 0.4 ? BIT.b : 0);
+    p.botMash = [BIT.y, BIT.y, BIT.b, BIT.a, 0, 0][Math.floor(Math.random() * 6)];
     p.botLeft = 5 + Math.random() * 25;
   }
-  return p.botMask | (p.botLeft % 8 < 4 ? BIT.y : 0);
+  return p.botMask | (p.botLeft % 8 < 4 ? p.botMash : 0);
 }
 
 /** Resolves when any player presses A or Start, the button is clicked, or time runs out. */
@@ -142,7 +173,7 @@ async function playMatch() {
   lobbyOpen = false;
   startAudio().catch(() => {});
   const seconds = Number($('seconds').value);
-  const rotation = buildRotation(library.challenges.filter((c) => c.ready), Number($('rounds').value));
+  const rotation = buildRotation(playable(), Number($('rounds').value));
   $('lobby').hidden = true;
   $('stage').hidden = false;
   try {
@@ -239,10 +270,10 @@ function runRound(challenge, state, seconds) {
       if (paused || frames >= total) return;
       try {
         const devices = readDevices();
-        const missing = players.findIndex((p) => !p.device.startsWith('bot') && !devices.has(p.device));
+        const missing = players.findIndex((p) => !isBot(p) && !devices.has(p.device));
         if (missing >= 0) return pause(`Player ${missing + 1} unplugged`, 'Reconnect the controller, press a button on it, then resume.');
         for (const p of players) {
-          p.console.frame((p.device.startsWith('bot') ? botInput(p) : devices.get(p.device)) & allowed);
+          p.console.frame((isBot(p) ? botInput(p) : devices.get(p.device)) & allowed);
           const event = p.keeper.update(p.console.emu.ram);
           if (event) {
             p.console.emu.loadState(state);
@@ -286,7 +317,7 @@ function personalBest(challenge, score) {
 async function showResults(challenge, last) {
   const scores = players.map((p) => p.keeper.points);
   const top = Math.max(...scores);
-  const oldBest = players.some((p) => p.device.startsWith('bot')) ? 0 : personalBest(challenge, top);
+  const oldBest = players.some((p) => isBot(p)) ? 0 : personalBest(challenge, top);
   const points = roundPoints(scores, players.length === 1 ? oldBest : 0);
   players.forEach((p, i) => { p.total += points[i]; });
   const place = places(scores);
