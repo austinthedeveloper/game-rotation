@@ -15,6 +15,7 @@ button, select, input { font: inherit; color: inherit; background: var(--panel);
 button { cursor: pointer; }
 button:hover:not(:disabled) { border-color: var(--dim); }
 button:disabled { opacity: .45; cursor: not-allowed; }
+button[aria-pressed="true"] { border-color: var(--p3); color: var(--p3); }
 button.primary { background: var(--p3); border-color: var(--p3); color: #221a00; font-weight: 700; padding-inline: 32px; }
 
 /* lobby */
@@ -41,6 +42,7 @@ button.primary { background: var(--p3); border-color: var(--p3); color: #221a00;
 .shelf input { width: 20px; height: 20px; margin: 0; accent-color: var(--p3); }
 .shelf .off label { color: var(--dim); text-decoration: line-through; }
 .shelf small { font-size: 13px; color: var(--dim); }
+#show { margin: 12px 0; }
 .shelf details { margin-top: 24px; }
 .shelf summary { font: 700 18px var(--display); cursor: pointer; }
 #test-level { max-width: 100%; }

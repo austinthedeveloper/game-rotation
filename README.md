@@ -23,7 +23,8 @@ you can start playing with the ones that are ready. Nothing in `games/`, `firmwa
 - Any controller works for every game. In Genesis games, Y, B and A are the Genesis A, B and C, moved around where that keeps
   jump on B and attack on Y.
 - Try it with computer players: press **Add computer** in the lobby, or open http://localhost:4646/?bots=3
-- Untick a game under **In the rotation** to leave it out. The browser remembers until you tick it again.
+- Untick a game under **Games** to leave it out. The browser remembers until you tick it again. The buttons above the list
+  show only the games that are in, or only the ones left out.
 - With two or more players, some rounds share one screen. They're separate entries in the list, so you can untick them or
   the everyone-gets-a-screen versions:
   - 2 to 4 players: **NBA Jam: One Court**, **Super Bomberman: Battle** and **Tiny Toon Wacky Sports: Party**. The computer

@@ -29,8 +29,11 @@
   </section>
   <p id="lobby-note" class="note" role="status"></p>
   <section class="shelf">
-    <h2>In the rotation</h2>
-    <p class="note">Untick a game to leave it out.</p>
+    <h2>Games</h2>
+    <p class="note">Untick a game to leave it out of the rotation.</p>
+    <div id="show" class="tools" role="group" aria-label="Which games to list">
+      <button data-show="all">All</button><button data-show="in">In the rotation</button><button data-show="out">Left out</button>
+    </div>
     <ul id="games"></ul>
     <details id="test">
       <summary>Test one level</summary>

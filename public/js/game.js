@@ -42,6 +42,8 @@ function setOff(group, isOff) {
   try { localStorage.setItem(OFF_KEY, JSON.stringify([...off])); } catch { /* still applies until reload */ }
 }
 const rightLevel = (c) => $('difficulty').value.includes(c.difficulty ?? 2);
+let show = 'all'; // which games the lobby lists: all, in (ticked) or out (unticked)
+let justChanged = new Set(); // stay listed until the list is changed, so a wrong click is easy to undo
 const rightKind = (c) => !$('category').value || c.categories.includes($('category').value);
 const playable = () => library.challenges.filter((c) => c.ready && !off.has(c.group) && rightLevel(c) && rightKind(c) && fits(c, players.length));
 
@@ -85,15 +87,24 @@ function drawLobby() {
     const n = now.filter(rightLevel).length;
     return n ? `${n} ${n === 1 ? 'level' : 'levels'}` : 'None at this difficulty';
   };
+  const isOut = ([name]) => off.has(name);
+  const listed = [...groups].filter((g) => show === 'all' || isOut(g) === (show === 'out') || justChanged.has(g[0]));
+  const out = [...groups].filter(isOut).length;
+  const labels = { all: `All (${groups.size})`, in: `In the rotation (${groups.size - out})`, out: `Left out (${out})` };
+  for (const button of $('show').children) {
+    button.textContent = labels[button.dataset.show];
+    button.ariaPressed = button.dataset.show === show;
+  }
   const focused = document.activeElement?.dataset?.group;
-  $('games').replaceChildren(...[...groups].map(([name, list]) => {
+  $('games').replaceChildren(...listed.map(([name, list]) => {
     const box = el('input', { type: 'checkbox', checked: !off.has(name) });
     box.dataset.group = name;
-    box.onchange = () => { setOff(name, !box.checked); drawLobby(); };
+    box.onchange = () => { setOff(name, !box.checked); justChanged.add(name); drawLobby(); };
     return el('li', { className: box.checked ? '' : 'off' },
       el('label', {}, box, name, el('small', { textContent: list[0].categories.join(', ') })), el('span', { textContent: box.checked ? count(list) : 'Off' }));
-  }), ...library.roms.filter((r) => !r.challenges && !$('category').value)
+  }), ...library.roms.filter((r) => !r.challenges && !$('category').value && show === 'all')
     .map((r) => el('li', {}, r.name, el('span', { textContent: 'Needs a challenge' }))));
+  if (!listed.length && groups.size) $('games').append(el('li', {}, el('span', { textContent: show === 'out' ? 'Nothing is left out.' : 'Every game here is left out.' })));
   if (focused) $('games').querySelector(`[data-group="${CSS.escape(focused)}"]`)?.focus();
 }
 
@@ -156,6 +167,7 @@ setInterval(() => {
 $('start').onclick = () => playMatch();
 $('difficulty').onchange = drawLobby;
 $('category').onchange = drawLobby;
+for (const button of $('show').children) button.onclick = () => { show = button.dataset.show; justChanged = new Set(); drawLobby(); };
 $('test-level').onchange = () => { $('test-play').disabled = !$('test-level').value; };
 $('test-play').onclick = () => {
   const challenge = library.challenges.find((c) => c.id === $('test-level').value);
