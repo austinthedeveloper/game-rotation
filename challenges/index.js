@@ -2,6 +2,7 @@
 // Field reference: public/js/challenge.js (runSetup, readValue, ScoreKeeper).
 // `block` lists buttons players can't use (Start opens quit/save menus in the Mario games).
 // `group` is the game shown to players; the rotation spreads rounds across groups.
+import { difficulty } from './difficulty.js';
 import { rtypeAsteroids, rtypeMines, gradiusDesert, paperboyFarSide } from './recordings.js';
 
 /** Presses one button repeatedly: wait `gap` frames, tap, n times over. */
@@ -127,6 +128,24 @@ const mk3 = (id, title, right) => ({
   winBonus: 1000,
 });
 
+/** Two players in one fight. `right` moves player 1 from Shang Tsung, `left` moves player 2 from Liu Kang (or Cyrax, if player 1 is on Liu Kang). */
+const versus = (id, [name1, right], [name2, left]) => {
+  const [hp1, hp2] = ['3634', '37f6'];
+  const seat = (pad, name, own, theirs) => ({
+    pad, name, damage: { addrs: [theirs], scale: 10 }, dead: { addr: own, size: 1, in: [0] }, win: { addr: theirs, size: 1, in: [0] },
+  });
+  return {
+    id: `versus-${id}`, rom: '58e4e1259a86faaadbc982176e569cb2038dbac5', block: ['start'], group: 'Mortal Kombat 3: Versus',
+    title: `${name1} vs ${name2}`, goal: 'Damage scores. Knock them out for a bonus', pads: 2, pairs: true, winBonus: 1000,
+    setup: [
+      `${tap(8, 'start', 144)} 300 ${'6:right 40 '.repeat(right)}`,
+      { input: `6:start 120 ${'6:left 40 '.repeat(left)}6:y 60`, pads: [2] },
+      '6:y 1000',
+    ],
+    seats: [seat(1, name1, hp1, hp2), seat(2, name2, hp2, hp1)],
+  };
+};
+
 // ---------------------------------------------------------------- NBA Jam
 const nbaJam = (id, title, pickTeam) => ({
   id: `nbajam-${id}`, rom: '1405efa8183ff65b645f8453dcb40b6cad5ddc07', block: ['start'], group: 'NBA Jam', title,
@@ -134,6 +153,33 @@ const nbaJam = (id, title, pickTeam) => ({
   setup: [`${tap(13, 'start', 144)} 100 6:down 30 6:b 450 ${pickTeam} 6:a 200 6:start 200 6:start 660`],
   score: { addr: '0ca9', size: 1 },
 });
+
+/**
+ * Everyone on one court. `seats` says which controller each player holds and which team's points they earn.
+ * The game numbers its players 1 and 2 on the left team, 3 and 4 on the right.
+ */
+const LEFT = { score: { addr: '0ca9', size: 1 } };
+const RIGHT = { score: { addr: '0caf', size: 1 } };
+const court = (id, title, goal, seats, left, pickTeam, load = 842) => ({
+  id: `court-${id}`, rom: '1405efa8183ff65b645f8453dcb40b6cad5ddc07', block: ['start'], group: 'NBA Jam: One Court',
+  title: `${title}, ${left}`, goal, pads: 4,
+  setup: [
+    `${tap(13, 'start', 144)} 300 6:down 30 6:b 480 ${pickTeam}`,
+    ...seats.filter((s) => s.pad > 1).map((s) => ({ input: '6:start 90', pads: [s.pad] })),
+    { input: `6:a 200 6:start 200 6:start ${load}`, pads: seats.map((s) => s.pad) },
+  ],
+  seats: seats.map((s) => ({ ...s, name: s.name ?? (s.pad < 3 ? left : 'Knicks') })),
+});
+const courts = ([key, left, pickTeam, teamLoad]) => [
+  court(`4-${key}`, '2 on 2', 'Players 1 and 2 against players 3 and 4',
+    [{ pad: 1, ...LEFT }, { pad: 2, ...LEFT }, { pad: 3, ...RIGHT }, { pad: 4, ...RIGHT }], left, pickTeam),
+  court(`3-${key}`, '2 on 1', 'Player 3 gets a computer teammate',
+    [{ pad: 1, ...LEFT }, { pad: 2, ...LEFT }, { pad: 3, ...RIGHT }], left, pickTeam),
+  court(`2-${key}`, '1 on 1', 'You each get a computer teammate',
+    [{ pad: 1, ...LEFT }, { pad: 3, ...RIGHT }], left, pickTeam),
+  court(`team-${key}`, 'Team Up', 'Same team, against the computer',
+    [{ pad: 1, ...LEFT }, { pad: 2, ...LEFT }], left, pickTeam, teamLoad),
+];
 
 // ---------------------------------------------------------------- Paperboy 2
 /** The game keeps two counters, for deliveries and for vandalism. Both are read off the text on screen. */
@@ -145,7 +191,7 @@ const paperboy = (id, title, goal, ride) => ({
   maxGain: 100, // the counters roll up in tens; anything bigger is the display being redrawn
 });
 
-export default [
+const challenges = [
   smb1('1-1', '1-1', 0, 0, 0x25, 'Coins, bricks and Goombas. You know this one.'),
   smb1('2-1', '2-1', 1, 0, 0x28, 'Stomp everything that moves'),
   smb1('2-2', '2-2', 1, 1, 0x01, 'Grab coins, dodge Bloopers'),
@@ -223,6 +269,13 @@ export default [
   nbaJam('suns', 'Phoenix Suns', ''),
   nbaJam('bulls', 'Chicago Bulls', '12:right 80 12:up 80'),
   nbaJam('hornets', 'Charlotte Hornets', '12:up 80 12:up 80 12:right 80 12:down 80'),
+  ...courts(['suns', 'Suns', '20', 638]),
+  ...courts(['nuggets', 'Nuggets', '12:right 80 12:up 80']),
+  versus('sindel-kano', ['Sindel', 1], ['Kano', 1]),
+  versus('jax-liu-kang', ['Jax', 2], ['Liu Kang', 0]),
+  versus('liu-kang-cyrax', ['Liu Kang', 4], ['Cyrax', 0]),
   paperboy('monday', 'Monday Route', 'Deliver papers with A. Breaking things pays too', ['116']),
   paperboy('far-side', 'Far Side of the Street', 'Deliver papers with A. Breaking things pays too', ['6:a 114 6:a', paperboyFarSide]),
 ];
+
+export default challenges.map((c) => ({ ...c, difficulty: difficulty[c.id] }));

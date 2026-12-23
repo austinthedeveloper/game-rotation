@@ -37,3 +37,26 @@ export function roundPoints(scores, target = 0) {
 export function places(totals) {
   return totals.map((t) => 1 + totals.filter((o) => o > t).length);
 }
+
+/** Whether a challenge can be played by this many people. Shared-screen ones need the right number of seats. */
+export function fits(challenge, players) {
+  if (!challenge.seats) return true;
+  return challenge.pairs ? players >= 2 : players === challenge.seats.length;
+}
+
+/**
+ * Splits players into groups that share a screen. Pairs get a new opponent each round, and an odd
+ * player out faces the computer (a table with fewer players than seats).
+ */
+export function seatPlayers(challenge, players, round = 0) {
+  if (!challenge.seats) return players.map((p) => [p]);
+  if (!challenge.pairs) return [players];
+  // round robin: hold the first in place and turn the rest
+  const ring = players.length % 2 ? [...players, null] : [...players];
+  const rest = ring.slice(1);
+  const turn = round % rest.length;
+  const order = [ring[0], ...rest.slice(turn), ...rest.slice(0, turn)];
+  const tables = [];
+  for (let i = 0; i < order.length / 2; i++) tables.push([order[i], order.at(-1 - i)].filter(Boolean));
+  return tables;
+}

@@ -54,7 +54,7 @@ export class Library {
   stateFile(challenge) {
     if (challenge.custom) return path.join(CUSTOM, `${challenge.id}.state`);
     const key = crypto.createHash('sha1')
-      .update(JSON.stringify([challenge.rom, challenge.setup, CORE_VERSION])).digest('hex').slice(0, 16);
+      .update(JSON.stringify([challenge.rom, challenge.setup, CORE_VERSION, ...(challenge.pads ? [challenge.pads] : [])])).digest('hex').slice(0, 16);
     return path.join(STATES, `${challenge.id}-${key}.state`);
   }
 
@@ -78,7 +78,7 @@ export class Library {
   build(challenge, romFile, stateFile) {
     if (this.pending.has(stateFile) || this.failed.has(stateFile)) return;
     this.pending.add(stateFile);
-    this.queue.push({ setup: challenge.setup, romFile, stateFile });
+    this.queue.push({ setup: challenge.setup, pads: challenge.pads, romFile, stateFile });
     this.#next();
   }
 
@@ -116,6 +116,7 @@ export class Library {
       group: text(input.group, 60) || 'Custom',
       title: text(input.title, 60) || 'Untitled',
       goal: text(input.goal, 120),
+      difficulty: [1, 2, 3].includes(input.difficulty) ? input.difficulty : 2,
       score: checkSpec(input.score),
       lives: checkSpec(input.lives),
     };

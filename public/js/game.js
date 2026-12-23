@@ -1,6 +1,6 @@
 import { BIT } from './emulator.js';
 import { ScoreKeeper } from './challenge.js';
-import { buildRotation, roundPoints, places } from './rotation.js';
+import { buildRotation, fits, roundPoints, places, seatPlayers } from './rotation.js';
 import { readDevices, deviceName, Presses } from './input.js';
 import { startAudio } from './audio.js';
 import { Console, fetchRom, fetchState, runLoop } from './console.js';
@@ -17,7 +17,10 @@ const el = (tag, props = {}, ...children) => {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let library = { roms: [], challenges: [] };
+const LEVELS = ['', 'Easy', 'Medium', 'Hard'];
+
 let players = []; // { device, total, console, keeper, ... }
+let tables = []; // this round's screens: { console, seats: [{ pad, player }] }, player is null for a computer stand-in
 let lobbyOpen = true;
 const presses = new Presses();
 
@@ -37,7 +40,8 @@ function setOff(group, isOff) {
   if (isOff) off.add(group); else off.delete(group);
   try { localStorage.setItem(OFF_KEY, JSON.stringify([...off])); } catch { /* still applies until reload */ }
 }
-const playable = () => library.challenges.filter((c) => c.ready && !off.has(c.group));
+const rightLevel = (c) => $('difficulty').value.includes(c.difficulty ?? 2);
+const playable = () => library.challenges.filter((c) => c.ready && !off.has(c.group) && rightLevel(c) && fits(c, players.length));
 
 // ------------------------------------------------------------------ lobby
 function drawLobby() {
@@ -66,18 +70,25 @@ function drawLobby() {
     : broken.length ? `${broken.length} challenges could not be prepared: ${broken[0].error}`
     : building ? `Preparing levels: ${building} to go. You can start with the ones that are ready.`
     : library.challenges.length && library.challenges.every((c) => off.has(c.group)) ? 'Every game is switched off. Switch at least one on to play.'
+    : players.length && !playable().length ? 'Nothing ticked matches this difficulty and number of players.'
     : players.length ? 'Press B to leave. Anyone who has joined can press Start.'
     : 'Controllers show up after you press a button. On a keyboard, X is A and Enter is Start.';
 
   const groups = new Map();
-  for (const c of library.challenges) groups.set(c.group, (groups.get(c.group) ?? 0) + 1);
+  for (const c of library.challenges) groups.set(c.group, [...(groups.get(c.group) ?? []), c]);
+  const count = (list) => {
+    const now = list.filter((c) => fits(c, players.length));
+    if (!now.length) return 'Needs 2 or more players';
+    const n = now.filter(rightLevel).length;
+    return n ? `${n} ${n === 1 ? 'level' : 'levels'}` : 'None at this difficulty';
+  };
   const focused = document.activeElement?.dataset?.group;
-  $('games').replaceChildren(...[...groups].map(([name, n]) => {
+  $('games').replaceChildren(...[...groups].map(([name, list]) => {
     const box = el('input', { type: 'checkbox', checked: !off.has(name) });
     box.dataset.group = name;
     box.onchange = () => { setOff(name, !box.checked); drawLobby(); };
     return el('li', { className: box.checked ? '' : 'off' },
-      el('label', {}, box, name), el('span', { textContent: box.checked ? `${n} ${n === 1 ? 'level' : 'levels'}` : 'Off' }));
+      el('label', {}, box, name), el('span', { textContent: box.checked ? count(list) : 'Off' }));
   }), ...library.roms.filter((r) => !r.challenges)
     .map((r) => el('li', {}, r.name, el('span', { textContent: 'Needs a challenge' }))));
   if (focused) $('games').querySelector(`[data-group="${CSS.escape(focused)}"]`)?.focus();
@@ -117,6 +128,7 @@ setInterval(() => {
   if (changed) drawLobby();
 }, 30);
 $('start').onclick = playMatch;
+$('difficulty').onchange = drawLobby;
 
 // ------------------------------------------------------------------ match
 function showCard(...children) {
@@ -124,17 +136,39 @@ function showCard(...children) {
   $('card').hidden = false;
 }
 
-function buildSeats() {
-  $('screens').dataset.count = players.length;
-  $('screens').replaceChildren(...players.map((p, i) => {
-    p.scoreEl = el('span', { textContent: '0' });
-    p.nameEl = el('span', {}, `P${i + 1} `, el('small', { textContent: '' }));
-    p.flashEl = el('div', { className: 'flash' });
-    const tv = el('div', { className: 'tv' }, p.console.canvas, el('div', { className: 'hud' }, p.nameEl, p.scoreEl), p.flashEl);
-    const seat = el('section', { className: 'seat', ariaLabel: `Player ${i + 1}` }, tv);
-    seat.style.setProperty('--c', COLORS[i]);
+/** Seats everyone for a round: usually a screen each, sometimes one between them. */
+function buildSeats(challenge, round) {
+  tables = seatPlayers(challenge, players, round).map((group) => ({
+    console: group[0].console,
+    seats: (challenge.seats ?? [{ pad: 1 }]).map((seat, i) => ({ ...seat, player: group[i] ?? null })),
+  }));
+  $('screens').dataset.count = tables.length;
+  $('screens').replaceChildren(...tables.map((table) => {
+    const flashes = el('div', { className: 'flashes' });
+    const huds = table.seats.map(({ player: p, name }) => {
+      const nameEl = el('span', {}, p ? `P${players.indexOf(p) + 1} ` : 'CPU ', el('small', { textContent: name ?? '' }));
+      const scoreEl = el('span', { textContent: p ? '0' : '' });
+      const hud = el('div', { className: 'hud' }, nameEl, scoreEl);
+      if (p) {
+        hud.style.setProperty('--c', COLORS[players.indexOf(p)]);
+        p.flashEl = el('div', { className: 'flash' });
+        p.flashEl.style.setProperty('--c', COLORS[players.indexOf(p)]);
+        flashes.append(p.flashEl);
+        Object.assign(p, { nameEl, scoreEl, seatName: name ?? '', shown: null });
+      }
+      return hud;
+    });
+    const tv = el('div', { className: 'tv' }, table.console.canvas, el('div', { className: 'huds' }, ...huds), flashes);
+    const here = table.seats.filter((s) => s.player);
+    const seat = el('section', { className: 'seat', ariaLabel: here.map((s) => `Player ${players.indexOf(s.player) + 1}`).join(', ') }, tv);
+    if (here.length === 1 && table.seats.length === 1) seat.style.setProperty('--c', COLORS[players.indexOf(here[0].player)]);
     return seat;
   }));
+  const sound = $('sound').value;
+  for (const t of tables) {
+    const first = t.seats.some((s) => s.player === players[0]);
+    t.console.speaker.setVolume({ mix: 1 / Math.sqrt(tables.length), p1: first ? 1 : 0, off: 0 }[sound]);
+  }
 }
 
 function flash(p, text) {
@@ -181,9 +215,7 @@ async function playMatch() {
     for (const p of players) {
       p.console ??= await Console.create();
       p.total = 0;
-      p.console.speaker.setVolume({ mix: 1 / Math.sqrt(players.length), p1: p === players[0] ? 1 : 0, off: 0 }[$('sound').value]);
     }
-    buildSeats();
     let finished = true;
     for (let i = 0; i < rotation.length && finished; i++) {
       finished = await playRound(rotation[i], i, rotation.length, seconds, rotation[i + 1]);
@@ -214,15 +246,22 @@ async function playRound(challenge, index, count, seconds, next) {
   $('clock').classList.remove('low');
 
   const [rom, state] = await Promise.all([fetchRom(challenge.rom), fetchState(challenge.id)]);
-  for (const p of players) {
-    p.console.insert(challenge.rom, rom);
-    p.console.preview(state);
-    p.keeper = new ScoreKeeper(challenge);
-    p.keeper.sync(p.console.emu.ram);
-    drawHud(p);
+  for (const p of players) p.console.speaker.clear(); // some sit this round out
+  buildSeats(challenge, index);
+  for (const t of tables) {
+    t.console.insert(challenge.rom, rom, challenge.pads);
+    t.console.preview(state);
+    for (const { player: p, pad, name, ...rules } of t.seats) {
+      if (!p) continue;
+      p.keeper = new ScoreKeeper({ ...challenge, ...rules });
+      p.keeper.sync(t.console.emu.ram);
+      drawHud(p);
+    }
   }
   const counter = el('div', { className: 'count' });
-  showCard(el('h3', { textContent: group }), el('h2', { textContent: title }), el('p', { textContent: goal }), counter);
+  const level = challenge.difficulty ?? 2;
+  showCard(el('h3', { textContent: group }), el('h2', { textContent: title }),
+    el('span', { className: `level level-${level}`, textContent: LEVELS[level] }), el('p', { textContent: goal }), counter);
   if (next) Promise.all([fetchRom(next.rom), fetchState(next.id)]).catch(() => {}); // warm the cache
   for (const n of [3, 2, 1]) { counter.textContent = n; await wait(800); }
   $('card').hidden = true;
@@ -237,7 +276,7 @@ function drawHud(p) {
   if (p.shown === `${points}/${deaths}`) return;
   p.shown = `${points}/${deaths}`;
   p.scoreEl.textContent = points.toLocaleString();
-  p.nameEl.lastChild.textContent = deaths ? `${deaths} ${deaths === 1 ? 'retry' : 'retries'}` : '';
+  p.nameEl.lastChild.textContent = [p.seatName, deaths && `${deaths} ${deaths === 1 ? 'retry' : 'retries'}`].filter(Boolean).join(', ');
 }
 
 function runRound(challenge, state, seconds) {
@@ -272,13 +311,23 @@ function runRound(challenge, state, seconds) {
         const devices = readDevices();
         const missing = players.findIndex((p) => !isBot(p) && !devices.has(p.device));
         if (missing >= 0) return pause(`Player ${missing + 1} unplugged`, 'Reconnect the controller, press a button on it, then resume.');
-        for (const p of players) {
-          p.console.frame((isBot(p) ? botInput(p) : devices.get(p.device)) & allowed);
-          const event = p.keeper.update(p.console.emu.ram);
-          if (event) {
-            p.console.emu.loadState(state);
-            p.keeper.sync(p.console.emu.ram);
-            flash(p, event === 'won' ? `Cleared! +${challenge.winBonus ?? 0}` : 'Try again');
+        for (const t of tables) {
+          const inputs = [];
+          for (const { player: p, pad } of t.seats) {
+            inputs[pad - 1] = (!p ? botInput(t) : isBot(p) ? botInput(p) : devices.get(p.device)) & allowed;
+          }
+          t.console.frame(inputs);
+          const { ram } = t.console.emu;
+          let restart = false;
+          for (const { player: p } of t.seats) {
+            const event = p?.keeper.update(ram);
+            if (!event) continue;
+            restart = true;
+            flash(p, event === 'won' ? `${challenge.seats ? 'Knockout!' : 'Cleared!'} +${challenge.winBonus ?? 0}` : 'Try again');
+          }
+          if (restart) {
+            t.console.emu.loadState(state);
+            for (const { player: p } of t.seats) p?.keeper.sync(t.console.emu.ram);
           }
         }
         if (++frames >= total) finish(true);
@@ -292,7 +341,8 @@ function runRound(challenge, state, seconds) {
         $('clock').textContent = left;
         $('clock').classList.toggle('low', left <= 10);
       }
-      for (const p of players) { p.console.draw(); drawHud(p); }
+      for (const t of tables) t.console.draw();
+      for (const p of players) drawHud(p);
     });
   });
 }
@@ -317,7 +367,7 @@ function personalBest(challenge, score) {
 async function showResults(challenge, last) {
   const scores = players.map((p) => p.keeper.points);
   const top = Math.max(...scores);
-  const oldBest = players.some((p) => isBot(p)) ? 0 : personalBest(challenge, top);
+  const oldBest = challenge.seats || players.some((p) => isBot(p)) ? 0 : personalBest(challenge, top);
   const points = roundPoints(scores, players.length === 1 ? oldBest : 0);
   players.forEach((p, i) => { p.total += points[i]; });
   const place = places(scores);

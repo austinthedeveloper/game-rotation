@@ -1,5 +1,5 @@
 // Minimal libretro host around the snes9x WASM core. Runs in browsers and Node.
-// One Emulator = one independent SNES (one per player).
+// One Emulator = one independent SNES: usually one per player, or one shared by up to five.
 
 export const BUTTONS = ['b', 'y', 'select', 'start', 'up', 'down', 'left', 'right', 'a', 'x', 'l', 'r'];
 export const BIT = Object.fromEntries(BUTTONS.map((name, i) => [name, 1 << i]));
@@ -12,6 +12,8 @@ const ENV_GET_SAVE_DIRECTORY = 31;
 const MEMORY_WRAM = 2;
 const PIXEL_XRGB8888 = 1;
 const PIXEL_RGB565 = 2;
+const JOYPAD = 1;
+const MULTITAP = (1 << 8) | JOYPAD;
 
 export class Emulator {
   /** @param createCore the core's Emscripten factory  @param options passed to it (wasmBinary, locateFile...) */
@@ -22,7 +24,7 @@ export class Emulator {
 
   constructor(mod) {
     this.mod = mod;
-    this.input = 0; // bitmask, see BIT
+    this.inputs = [0, 0, 0, 0, 0]; // one bitmask per controller, see BIT
     this.width = 256;
     this.height = 224;
     this.pixels = new Uint32Array(512 * 480); // RGBA, tightly packed width*height
@@ -52,9 +54,13 @@ export class Emulator {
     }, 'iii'));
     mod._retro_set_input_poll(fn(() => {}, 'v'));
     mod._retro_set_input_state(fn((port, device, index, id) =>
-      (port === 0 && id < 12 ? (this.input >> id) & 1 : 0), 'iiiii'));
+      (id < 12 ? (this.inputs[port] >> id) & 1 : 0), 'iiiii'));
     mod._retro_init();
   }
+
+  /** The first controller, which is all most games need. */
+  get input() { return this.inputs[0]; }
+  set input(mask) { this.inputs[0] = mask; }
 
   #cString(s) {
     const n = this.mod.lengthBytesUTF8(s) + 1;
@@ -94,7 +100,8 @@ export class Emulator {
     }
   }
 
-  loadRom(bytes) {
+  /** @param pads how many controllers to plug in; more than two adds a multitap */
+  loadRom(bytes, pads = 1) {
     const { mod } = this;
     this.unload();
     this.romPtr = mod._malloc(bytes.length);
@@ -110,7 +117,9 @@ export class Emulator {
       this.romPtr = 0;
       throw new Error('The emulator could not load this ROM');
     }
-    mod._retro_set_controller_port_device(0, 1);
+    this.inputs.fill(0);
+    mod._retro_set_controller_port_device(0, JOYPAD);
+    mod._retro_set_controller_port_device(1, pads > 2 ? MULTITAP : JOYPAD);
     this.loaded = true;
     this.#readTiming();
   }

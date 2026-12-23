@@ -5,14 +5,16 @@ const hex = (s) => parseInt(s, 16);
 
 /**
  * Plays setup steps from power-on. A step is an input script string, or
- * { input, hold: { "<hex wram addr>": byte } } to force RAM values while it runs (level select).
+ * { input, hold: { "<hex wram addr>": byte }, pads: [2, 3] }: hold forces RAM values while it runs (level select),
+ * pads says which controllers press the buttons (default the first).
  */
 export function runSetup(emu, steps, onFrame) {
   for (const raw of steps) {
     const step = typeof raw === 'string' ? { input: raw } : raw;
     const holds = Object.entries(step.hold ?? {}).map(([a, v]) => [hex(a), v]);
+    emu.inputs.fill(0);
     for (const [count, mask] of parseScript(step.input)) {
-      emu.input = mask;
+      for (const pad of step.pads ?? [1]) emu.inputs[pad - 1] = mask;
       for (let i = 0; i < count; i++) {
         if (holds.length) {
           const ram = emu.ram;
@@ -23,7 +25,7 @@ export function runSetup(emu, steps, onFrame) {
       }
     }
   }
-  emu.input = 0;
+  emu.inputs.fill(0);
 }
 
 /**

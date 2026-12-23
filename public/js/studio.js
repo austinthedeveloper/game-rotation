@@ -107,7 +107,7 @@ $('save').onclick = async () => {
     });
     const res = await fetch('/api/custom', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ rom: romId, group: $('group').value, title: $('title').value, goal: $('goal').value, score: score.confirmed, lives: lives.confirmed, state }),
+      body: JSON.stringify({ rom: romId, group: $('group').value, title: $('title').value, goal: $('goal').value, difficulty: Number($('difficulty').value), score: score.confirmed, lives: lives.confirmed, state }),
     });
     const saved = await res.json();
     if (!res.ok) throw new Error(saved.error);

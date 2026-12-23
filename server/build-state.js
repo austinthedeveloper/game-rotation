@@ -6,10 +6,10 @@ import { Emulator } from '../public/js/emulator.js';
 import { runSetup } from '../public/js/challenge.js';
 import { readRom } from './library.js';
 
-const { romFile, stateFile, setup } = workerData;
+const { romFile, stateFile, setup, pads } = workerData;
 const emu = await Emulator.create(createCore);
 emu.skipVideo = true;
-emu.loadRom(readRom(romFile));
+emu.loadRom(readRom(romFile), pads);
 runSetup(emu, setup);
 // write then rename so a half-written state is never served
 fs.writeFileSync(`${stateFile}.tmp`, emu.saveState());

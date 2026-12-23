@@ -33,14 +33,17 @@ export class Console {
     this.romId = null;
   }
 
-  insert(romId, bytes) {
-    if (this.romId === romId) return;
-    this.emu.loadRom(bytes);
+  insert(romId, bytes, pads = 1) {
+    if (this.romId === romId && this.pads === pads) return;
+    this.emu.loadRom(bytes, pads);
     this.romId = romId;
+    this.pads = pads;
   }
 
-  frame(input) {
-    this.emu.input = input;
+  /** @param inputs one bitmask for controller 1, or an array with one per controller */
+  frame(inputs) {
+    this.emu.inputs.fill(0);
+    [inputs].flat().forEach((mask, i) => { this.emu.inputs[i] = mask ?? 0; });
     this.emu.runFrame();
   }
 

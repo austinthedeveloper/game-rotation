@@ -8,12 +8,12 @@ import { Emulator, parseScript } from '../public/js/emulator.js';
 
 export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-export async function boot(romName) {
+export async function boot(romName, pads = 1) {
   const games = path.join(ROOT, 'games');
   const file = fs.readdirSync(games).find((f) => f.toLowerCase().includes(romName.toLowerCase()));
   if (!file) throw new Error(`No ROM matching "${romName}"`);
   const emu = await Emulator.create(createCore);
-  emu.loadRom(fs.readFileSync(path.join(games, file)));
+  emu.loadRom(fs.readFileSync(path.join(games, file)), pads);
   return emu;
 }
 

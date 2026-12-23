@@ -14,6 +14,10 @@ Open http://localhost:4646 (Chrome or Edge recommended). The first launch takes 
 - Keyboard: arrows, `Z X A S` = B A Y X, `Q W` = L R, `Enter` = Start.
 - Try it with computer players: press **Add computer** in the lobby, or open http://localhost:4646/?bots=3
 - Untick a game under **In the rotation** to leave it out. The browser remembers until you tick it again.
+- With two or more players, some rounds share one screen: **NBA Jam: One Court** (2 on 2, 2 on 1, 1 on 1 or teaming up) and
+  **Mortal Kombat 3: Versus** (1 on 1; three or four players get two fights, and a computer fills an empty spot).
+  They're separate entries in the list, so you can untick them or the everyone-gets-a-screen versions.
+- **Difficulty** limits the match to easy, medium or hard levels. Ratings live in `challenges/difficulty.js`.
 - `npm start` on another port: set the `PORT` environment variable.
 
 ## Scoring

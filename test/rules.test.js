@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildRotation, roundPoints, places } from '../public/js/rotation.js';
+import { buildRotation, roundPoints, places, fits, seatPlayers } from '../public/js/rotation.js';
 import { readValue, findValue, ScoreKeeper } from '../public/js/challenge.js';
 import { parseScript, BIT } from '../public/js/emulator.js';
 import challenges from '../challenges/index.js';
@@ -83,8 +83,25 @@ test('built-in challenges are well formed', () => {
   assert.equal(new Set(challenges.map((c) => c.id)).size, challenges.length);
   for (const c of challenges) {
     assert.match(c.rom, /^[0-9a-f]{40}$/);
-    assert.ok(c.title && c.group && c.goal && (c.damage || [c.score].flat().every((spec) => spec.addr)), c.id);
-    assert.ok(c.lives || c.dead || c.group === 'NBA Jam', `${c.id} can detect a death`); // nobody dies in NBA Jam
+    assert.ok(c.title && c.group && c.goal && (c.seats ?? [c]).every((s) => s.damage || [s.score].flat().every((spec) => spec.addr)), c.id);
+    assert.ok([1, 2, 3].includes(c.difficulty), `${c.id} has a difficulty`);
+    assert.ok(c.lives || c.dead || c.seats || c.group === 'NBA Jam', `${c.id} can detect a death`); // nobody dies in NBA Jam
     for (const s of c.setup) parseScript(typeof s === 'string' ? s : s.input);
   }
+});
+
+test('shared challenges only come up with the right number of players', () => {
+  const court = { seats: [{}, {}, {}] };
+  assert.deepEqual([1, 2, 3, 4].map((n) => fits(court, n)), [false, false, true, false]);
+  assert.deepEqual([1, 2, 3, 4].map((n) => fits({ seats: [{}, {}], pairs: true }, n)), [false, true, true, true]);
+  assert.ok(fits({}, 1));
+});
+test('pairs meet every opponent, and an odd player out sits alone', () => {
+  const duel = { seats: [{}, {}], pairs: true };
+  assert.deepEqual(seatPlayers({}, ['a', 'b']), [['a'], ['b']]);
+  assert.deepEqual(seatPlayers(duel, ['a', 'b'], 5), [['a', 'b']]);
+  const met = new Set([0, 1, 2].flatMap((r) => seatPlayers(duel, ['a', 'b', 'c', 'd'], r).map((t) => [...t].sort().join(''))));
+  assert.equal(met.size, 6);
+  const alone = [0, 1, 2].map((r) => seatPlayers(duel, ['a', 'b', 'c'], r).find((t) => t.length === 1)[0]);
+  assert.deepEqual([...alone].sort(), ['a', 'b', 'c']);
 });
