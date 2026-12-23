@@ -84,8 +84,8 @@ function drawNote() {
   const ready = playable();
   const note = $('lobby-note');
   note.classList.toggle('bad', Boolean(broken.length));
-  note.textContent = !library.roms.length ? 'Put SNES or Genesis games in the games folder, then reload.'
-    : broken.length ? `${broken.length} challenges could not be prepared: ${broken[0].error}`
+  note.textContent = !library.roms.length ? 'No games found yet. Setup, at the bottom of this page, says what to do.'
+    : broken.length ? `${broken.length} challenges could not be prepared: ${broken[0].error}. Setup, at the bottom of this page, has more.`
     : building ? `Preparing levels: ${building} to go. You can start with the ones that are ready.`
     : library.challenges.length && library.challenges.every((c) => off.has(c.group)) ? 'Every game is switched off. Switch at least one on to play.'
     : players.length && !ready.length ? 'Nothing ticked matches this difficulty, category and number of players.'
@@ -122,7 +122,7 @@ function drawLobby() {
   const groups = new Map();
   for (const c of library.challenges.filter(rightKind)) groups.set(c.group, [...(groups.get(c.group) ?? []), c]);
   const count = (list) => {
-    if (list.some((c) => c.missing)) return 'Needs a chip data file: see firmware/README.md';
+    if (list.some((c) => c.missing)) return 'Needs a chip data file: see Setup';
     const now = list.filter((c) => fits(c, players.length));
     if (!now.length) return players.length < 2 ? 'Needs 2 or more players' : `Not for ${players.length} players`;
     const n = now.filter(rightLevel).length;

@@ -7,18 +7,21 @@ const SNES = /\.(sfc|smc|fig|swc)$/i;
 const GENESIS = /\.(md|gen|smd|bin)$/i;
 const LARGEST = 16 * 1024 * 1024; // more than any cartridge held
 
+const ARCHIVE = /\.(7z|rar)$/i; // can't be opened, but worth telling the player about
+
 /** Paths of everything that could be a game under a folder, however deep. Folders starting with a dot are skipped. */
 export function findGames(folder) {
   return fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(folder, entry.name);
     if (entry.name.startsWith('.')) return [];
     if (entry.isDirectory()) return findGames(full);
-    return SNES.test(entry.name) || GENESIS.test(entry.name) || /\.zip$/i.test(entry.name) ? [full] : [];
+    return SNES.test(entry.name) || GENESIS.test(entry.name) || /\.zip$/i.test(entry.name) || ARCHIVE.test(entry.name) ? [full] : [];
   });
 }
 
 /** @returns { system, bytes }, with bytes in the plain form the emulator wants, or null if it isn't a game we can play */
 export function readGame(file) {
+  if (ARCHIVE.test(file)) throw new Error('this kind of archive can\'t be opened, so extract the game or zip it instead');
   let name = file;
   let bytes = fs.readFileSync(file);
   if (/\.zip$/i.test(file)) {

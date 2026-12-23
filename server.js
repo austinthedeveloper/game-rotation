@@ -2,8 +2,9 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Library } from './server/library.js';
-import { ROOT, coreFolder, readFirmware } from './server/cores.js';
+import { ROOT, coreFolder, coreVersion, readFirmware } from './server/cores.js';
 import { readGame } from './server/games.js';
+import { checkSetup } from './server/setup.js';
 import { SYSTEMS } from './public/js/systems.js';
 
 const PORT = Number(process.env.PORT) || 4646;
@@ -48,6 +49,7 @@ async function handle(req, res) {
 
   if (req.method === 'GET') {
     if (url === '/api/library') return send(res, 200, library.list());
+    if (url === '/api/setup') return send(res, 200, checkSetup(library));
     if (url === '/api/firmware') {
       return send(res, 200, Object.fromEntries(Object.entries(readFirmware()).map(([name, bytes]) => [name, bytes.toString('base64')])));
     }
@@ -82,4 +84,5 @@ http.createServer((req, res) => {
   const { roms, challenges } = library.list();
   console.log(`Game Rotation: http://localhost:${PORT}`);
   console.log(`${roms.length} ROMs, ${challenges.length} challenges, ${challenges.filter((c) => !c.ready && !c.missing).length} still being prepared`);
+  if (!roms.length || Object.values(coreVersion).includes(null)) console.log(`Something's missing. See http://localhost:${PORT}/setup.html`);
 });

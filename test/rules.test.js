@@ -13,6 +13,7 @@ import challenges from '../challenges/index.js';
 import { categoriesOf } from '../challenges/categories.js';
 import { Library } from '../server/library.js';
 import { readGame } from '../server/games.js';
+import { checkChips, checkEmulators, checkGames, checkLevels, checkNode, checkSupported } from '../server/setup.js';
 import { volume } from '../challenges/volume.js';
 
 test('rotation never plays the same game twice in a row and spreads games evenly', () => {
@@ -264,4 +265,45 @@ test('shared damage goes to the closest player, and a new area makes old ground 
   put(0, 400); k.update(ram); assert.equal(k.points, start + 10);
   put(0, 300); k.update(ram); assert.equal(k.points, start + 10);
   ram[0x14] = 1; k.update(ram); assert.equal(k.points, start + 20);
+});
+test('setup says what is missing and when it is fine', () => {
+  assert.deepEqual(['v22.16.0', 'v24.0.0', 'v22.1.0', 'v20.19.0'].map((v) => checkNode(v).status), ['ok', 'ok', 'problem', 'problem']);
+  assert.equal(checkEmulators({ snes: '1', genesis: '1' }).status, 'ok');
+  assert.match(checkEmulators({ snes: '1', genesis: null }).found, /Genesis/);
+
+  const kart = challenges.find((c) => c.firmware === 'dsp1b');
+  const chip = (files, roms = [{ id: kart.rom }]) => checkChips({ files, roms, folder: 'firmware' })[0];
+  assert.equal(chip([{ name: 'dsp1b.data.rom', size: 2048 }]).status, 'ok');
+  assert.equal(chip([{ name: 'dsp1b.rom', size: 8192 }]).status, 'ok');
+  assert.equal(chip([]).status, 'problem');
+  assert.equal(chip([], []).status, 'optional');
+  assert.match(chip([{ name: 'dsp1b.data.rom', size: 8192 }]).found, /should be 2,048/);
+  assert.match(chip([{ name: 'DSP1.bin', size: 2048 }]).found, /called dsp1b\.data\.rom/);
+
+  const games = (roms, skipped = []) => checkGames({ roms, challenges: [{ rom: 'a' }], skipped, folder: 'games' });
+  assert.equal(games([]).status, 'problem');
+  assert.equal(games([{ id: 'a', system: 'snes', name: 'A' }]).found, 'Found 1 SNES game');
+  assert.equal(games([{ id: 'b', system: 'snes', name: 'B' }]).list.length, 1);
+  assert.equal(games([{ id: 'a', system: 'snes', name: 'A' }], [{ name: 'x.zip', problem: 'damaged zip file' }]).status, 'look');
+
+  assert.equal(checkSupported(challenges.map((c) => ({ id: c.rom }))).status, 'ok');
+  assert.equal(checkSupported([]).status, 'optional');
+  assert.deepEqual([[], [{ ready: true }], [{ ready: false }], [{ error: 'x' }], [{ missing: 'dsp1b' }]].map((c) => checkLevels(c).status),
+    ['optional', 'ok', 'busy', 'problem', 'optional']);
+  assert.deepEqual([checkLevels([{ ready: false }]), checkLevels([{ ready: true }, { ready: false }])].map((c) => c.playable), [false, true]);
+});
+test('files that cannot be played are reported, not hidden', () => {
+  const games = fs.mkdtempSync(path.join(os.tmpdir(), 'games-'));
+  try {
+    fs.writeFileSync(path.join(games, 'good.sfc'), 'one');
+    fs.writeFileSync(path.join(games, 'packed.7z'), 'two');
+    fs.writeFileSync(path.join(games, 'broken.zip'), 'three');
+    fs.writeFileSync(path.join(games, 'other.bin'), 'four');
+    const library = new Library(games);
+    assert.equal(library.roms().length, 1);
+    assert.deepEqual(library.skipped().map((f) => f.name).sort(), ['broken.zip', 'other.bin', 'packed.7z']);
+    assert.ok(library.skipped().every((f) => f.problem));
+  } finally {
+    fs.rmSync(games, { recursive: true });
+  }
 });

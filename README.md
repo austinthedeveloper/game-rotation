@@ -5,7 +5,7 @@ SNES or Genesis game on their own emulator. When the clock runs out, the scores 
 
 ## Set up
 
-1. Install [Node.js](https://nodejs.org) 22 or newer.
+1. Install [Node.js](https://nodejs.org) 22.2 or newer.
 2. In this folder, run `npm install`.
 3. Put your own game files in `games/`: SNES (`.sfc`, `.smc`) or Genesis (`.md`, `.gen`, `.bin`, `.smd`), zipped or not.
    They have to be your own copies: none come with this project.
@@ -14,7 +14,10 @@ SNES or Genesis game on their own emulator. When the clock runs out, the scores 
 5. Run `npm start`.
 
 Open http://localhost:4646 (Chrome or Edge recommended). The first launch takes a few minutes to prepare all the levels, but
-you can start playing with the ones that are ready. Nothing in `games/`, `firmware/` or `data/` is ever committed.
+you can start playing with the ones that are ready.
+
+If something doesn't work, open **Setup** at the bottom of the lobby (http://localhost:4646/setup.html). It checks the install,
+your games, the chip data, the browser and your controllers, and says how to fix whatever is wrong. Nothing in `games/`, `firmware/` or `data/` is ever committed.
 
 ## Play
 

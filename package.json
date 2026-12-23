@@ -4,6 +4,7 @@
   "private": true,
   "description": "1-4 player score-hunt party game that rotates through pieces of retro games",
   "type": "module",
+  "engines": { "node": ">=22.2" },
   "scripts": {
     "start": "node server.js",
     "test": "node --test"

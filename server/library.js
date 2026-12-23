@@ -20,7 +20,7 @@ export class Library {
     fs.mkdirSync(games, { recursive: true });
     fs.mkdirSync(STATES, { recursive: true });
     fs.mkdirSync(CUSTOM, { recursive: true });
-    this.hashes = new Map(); // file|size|mtime -> { id, system }, or null if it can't be played
+    this.hashes = new Map(); // file|size|mtime -> { id, system }, or { problem } if it can't be played
     this.failed = new Map(); // state file -> message
     this.queue = [];
     this.pending = new Set();
@@ -31,22 +31,34 @@ export class Library {
   #identify(file) {
     try {
       const game = readGame(file);
-      return game && { id: crypto.createHash('sha1').update(game.bytes).digest('hex'), system: game.system };
+      if (!game) return { problem: /\.zip$/i.test(file) ? 'no SNES or Genesis game inside' : 'not a Genesis game' };
+      return { id: crypto.createHash('sha1').update(game.bytes).digest('hex'), system: game.system };
     } catch (e) {
       console.warn(`Skipping ${path.relative(this.games, file)}: ${e.message}`);
-      return null;
+      return { problem: e.message };
     }
+  }
+
+  /** Every file that could be a game, and what it turned out to be. */
+  #scan() {
+    return findGames(this.games).map((file) => {
+      const { size, mtimeMs } = fs.statSync(file);
+      const key = `${file}|${size}|${mtimeMs}`;
+      if (!this.hashes.has(key)) this.hashes.set(key, this.#identify(file));
+      return { file, ...this.hashes.get(key) };
+    });
+  }
+
+  /** Files in the games folder that can't be played, and why. */
+  skipped() {
+    return this.#scan().filter((f) => f.problem).map(({ file, problem }) => ({ name: path.relative(this.games, file), problem }));
   }
 
   /** Every game in the games folder and the folders inside it. A second copy of the same game is ignored. */
   roms() {
     const found = new Map();
-    for (const file of findGames(this.games)) {
-      const { size, mtimeMs } = fs.statSync(file);
-      const key = `${file}|${size}|${mtimeMs}`;
-      if (!this.hashes.has(key)) this.hashes.set(key, this.#identify(file));
-      if (!this.hashes.get(key)) continue;
-      const { id, system } = this.hashes.get(key);
+    for (const { file, id, system, problem } of this.#scan()) {
+      if (problem) continue;
       const name = path.basename(file).replace(/\.[^.]+$/, '').replace(/\s*\([^)]*\)/g, '');
       if (!found.has(id)) found.set(id, { id, system, file, name });
     }
@@ -80,6 +92,7 @@ export class Library {
     const challenges = [...builtIn, ...this.custom()].filter((c) => byId.has(c.rom)).map((c) => {
       const { setup, ...meta } = c;
       if (c.firmware && !chips.some((f) => f.startsWith(c.firmware))) return { ...meta, ready: false, missing: c.firmware };
+      if (!coreVersion[c.system]) return { ...meta, ready: false, error: 'the emulator isn\'t installed. Run npm install, then npm start' };
       const file = this.stateFile(c);
       const ready = fs.existsSync(file);
       if (!ready && !c.custom) this.build(c, byId.get(c.rom).file, file);

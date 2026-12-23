@@ -9,7 +9,8 @@ you own.
 | DSP-1 | **Super Mario Kart**, Pilotwings | `dsp1b.data.rom` (2,048 bytes) or `dsp1b.rom` (8,192 bytes) |
 
 1. Name the file exactly as in the table.
-2. Restart the game (`npm start`) and reload the page.
+2. Open Setup from the lobby (http://localhost:4646/setup.html). It says whether the file is right. If you replaced a wrong one,
+   restart the game (`npm start`) first.
 
 Without it, everything else still works. The Super Mario Kart entries in the lobby just say they need the file.
 
