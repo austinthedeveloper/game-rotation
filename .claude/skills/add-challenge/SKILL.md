@@ -1,0 +1,84 @@
+---
+name: add-challenge
+description: Add or fix challenges (levels) for a SNES game in Game Rotation. Use when a ROM has been added to games/, when asked for more levels of a game, a shared-screen or two-player version, or when a level starts in the wrong place, scores wrongly, or counts false deaths.
+---
+
+# Add challenges for a game
+
+A challenge is a starting point plus where the game keeps its score in memory. Starting points are stored as controller
+inputs and replayed on the user's own ROM, so nothing copyrighted is committed.
+
+Aim for about 3 to 8 varied levels per game, and a shared-screen version if the game has simultaneous multiplayer (not
+games where players take turns).
+
+Read first: the header of `challenges/index.js` (every field), the comments in `public/js/challenge.js` (scoring), and the
+file in `challenges/games/` closest to the new game:
+
+| Kind of game | Look at |
+| --- | --- |
+| Platformer with a score or collectables | `super-mario.js`, `donkey-kong-country.js` |
+| No score at all | `earthworm-jim.js` (new ground), `super-mario-kart.js` (distance) |
+| Fighting | `street-fighter-2.js` |
+| Party or arena, 2 to 4 players | `bomberman.js`, `tiny-toon-wacky-sports.js` |
+| Levels reached by password or cheat menu | `empire-strikes-back.js`, `were-back.js` |
+
+## Tools
+
+Run from the project root. Write output to a scratch folder, not the project. Look at every contact sheet: numbers alone
+have been misleading.
+
+- `node scripts/roms.js`: ROM ids, and how many challenges each has.
+- `node scripts/explore.js '<json or file>'`: plays inputs, saves a contact sheet and memory. Options are in its header.
+- `node scripts/find.js <file.ram> 0=0 3=400 5=1200`: finds a number, given what tiles showed.
+- `node scripts/build.js <pattern> <sheet.png>`: builds starting points and shows each one.
+- `node scripts/check.js <folder> <pattern> [shard] [seconds]`: a bot plays with the real scoring.
+- `node scripts/controllers.js <pattern>`: checks that each player on a shared screen controls something, if need be after a Select tag.
+- `node scripts/pathfind.js`: plays deep into a level, for a mid-level start. The result goes in `challenges/recordings.js`.
+
+Input scripts are `frames:buttons` steps at 60 a second. `"300 6:start 60 8*(144 6:start) 120:right+b"` waits 300 frames, taps
+Start, waits, taps Start eight more times, then runs right holding B. Holding a button for 6 frames is a reliable tap.
+
+## Steps
+
+1. **Reach a level.** Tap through the menus, with a screenshot every 60 to 120 frames:
+   `{"rom":"Mario Kart","out":"<scratch>/a","every":120,"then":["8*(144 6:start) 600"]}`
+   Once a stretch works, move it from `then` to `steps`, where it's cached.
+2. **Find the level selector.** Usually one byte holding the level number, read while a level loads. Compare memory in two
+   levels, or look up the game's memory map or a level-select cheat. Force it with `hold` during the load:
+   `{"input":"6:b 420","hold":{"0124":7}}`. Then try a range of values and look at all of them. Some games need a second
+   byte to match (Mario Kart's scenery), and some areas freeze unless entered normally.
+3. **Find the score.** Use `bot` to earn some, read it off the sheet, and give `find.js` at least three tiles with different
+   values. If several places match, prefer the lower address, then confirm with `watch`.
+4. **Find deaths and wins.** Look for a lives byte that goes 3, 2, 1. Health looks similar but drops far more often, and
+   using it gives false deaths. If lives update late, use an animation or screen-fade byte with `dead`.
+5. **Write the file**, `challenges/games/<game>.js`. It's loaded automatically. Use one builder function per game, then a
+   short list. Block Start (and Select) where they open a menu that could quit. End the setup just as the player gets control.
+6. **Rate every id** in `challenges/difficulty.js`, for a beginner or a child. The tests insist on it.
+7. **Verify**, all of it:
+   - `build.js` with a sheet: every level starts where its title says, in control, not in a menu or mid-fall.
+   - `check.js`, about 40 seconds each, in 3 shards at once. Points should rise, and deaths should match what the sheet shows.
+     No points at all can just mean the bot is stuck, so confirm the score some other way.
+   - `controllers.js` for shared screens.
+   - `npm test`.
+   - Restart the server, open http://localhost:4646/?bots=2 (then 3 and 4) and play a match. The server only reads
+     challenges when it starts.
+8. **Update the README**: the built-in list, and the shared-screen list if there's a new one. Never commit a ROM, chip data or
+   anything in `data/`.
+
+## Shared screens
+
+- Give it its own `group` ("Game: Versus"), so it can be switched off separately. Never replace the solo version.
+- `seats` has one entry per player with their `pad` and scoring. `pairs: true` lets 3 or 4 players split into two screens.
+- More than two `pads` plugs in a multitap. NBA Jam and Bomberman need one even when fewer people play.
+- Joining often takes a press from each controller: `{"input":"6:start 90","pads":[2]}`.
+- Make sure it's really the two-player mode. Donkey Kong Country looked right and scored both players while controller 2 did
+  nothing. In its Team mode player 2 waits for a Select tag. `controllers.js` tries that too before it complains.
+
+## When something's off
+
+- **"Could not load this ROM"**: the cartridge probably has an extra chip. See `firmware/README.md`, and add
+  `firmware: 'dsp1b'` to the challenge. Never look for chip data or ROMs online: the user has to supply their own.
+- **A setup works in `explore.js` but not built**: check `pads` is the same in both. It changes the timing.
+- **Points jump at a restart**: the display is being redrawn. Set `maxGain` just above the biggest real award.
+- **The computer player can't play it**: give the challenge a `bot`, like Mario Kart's, which holds the accelerator.
+- **Titles**: use the name shown in the game. If you can't confirm one, describe the place, and tell the user.

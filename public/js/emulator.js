@@ -16,9 +16,14 @@ const JOYPAD = 1;
 const MULTITAP = (1 << 8) | JOYPAD;
 
 export class Emulator {
-  /** @param createCore the core's Emscripten factory  @param options passed to it (wasmBinary, locateFile...) */
-  static async create(createCore, options = {}) {
+  /**
+   * @param createCore the core's Emscripten factory
+   * @param options passed to it (wasmBinary, locateFile...)
+   * @param firmware { "dsp1b.data.rom": bytes }: chip data some cartridges need, see firmware/README.md
+   */
+  static async create(createCore, options = {}, firmware = {}) {
     const mod = await createCore({ print() {}, printErr() {}, ...options });
+    for (const [name, bytes] of Object.entries(firmware)) mod.FS.writeFile(`/${name}`, bytes);
     return new Emulator(mod);
   }
 
@@ -175,9 +180,9 @@ export class Emulator {
   }
 }
 
-/** Parses an input script: "300 5:start 60 120:right+b" = [frames, bitmask] steps. */
+/** Parses an input script: "300 5:start 60 120:right+b" = [frames, bitmask] steps. "4*(60 6:start)" repeats. */
 export function parseScript(text) {
-  return text.trim().split(/\s+/).filter(Boolean).map((token) => {
+  return text.replace(/(\d+)\*\(([^()]*)\)/g, (_, n, part) => `${part} `.repeat(n)).trim().split(/\s+/).filter(Boolean).map((token) => {
     const [frames, buttons] = token.split(':');
     const count = Number(frames);
     if (!Number.isInteger(count) || count < 1) throw new Error(`Bad input script step "${token}"`);

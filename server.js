@@ -1,7 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { Library, ROOT, readRom } from './server/library.js';
+import { Library, ROOT, readFirmware, readRom } from './server/library.js';
 
 const PORT = Number(process.env.PORT) || 4646;
 const PUBLIC = path.join(ROOT, 'public');
@@ -46,6 +46,9 @@ async function handle(req, res) {
 
   if (req.method === 'GET') {
     if (url === '/api/library') return send(res, 200, library.list());
+    if (url === '/api/firmware') {
+      return send(res, 200, Object.fromEntries(Object.entries(readFirmware()).map(([name, bytes]) => [name, bytes.toString('base64')])));
+    }
     if (area === 'rom') {
       const rom = library.roms().find((r) => r.id === id);
       return rom ? send(res, 200, readRom(rom.file), 'application/octet-stream') : send(res, 404, { error: 'No such ROM' });
@@ -76,5 +79,5 @@ http.createServer((req, res) => {
 }).listen(PORT, '127.0.0.1', () => {
   const { roms, challenges } = library.list();
   console.log(`Game Rotation: http://localhost:${PORT}`);
-  console.log(`${roms.length} ROMs, ${challenges.length} challenges, ${challenges.filter((c) => !c.ready).length} still being prepared`);
+  console.log(`${roms.length} ROMs, ${challenges.length} challenges, ${challenges.filter((c) => !c.ready && !c.missing).length} still being prepared`);
 });

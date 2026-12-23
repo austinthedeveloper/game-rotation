@@ -1,6 +1,8 @@
-# ROMs and anything derived from them stay local
+# ROMs, chip data and anything derived from them stay local
 games/*
 !games/.gitkeep
+firmware/*
+!firmware/README.md
 data/
 node_modules/
 *.log

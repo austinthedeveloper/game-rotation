@@ -104,6 +104,8 @@ const ruleMet = (ram, rule) => {
  * damage ({ addrs: [hex], scale }): bytes such as enemy HP that pay `scale` points for each point they fall.
  * explore ({ x: spec, y: spec, cell, points }): for games without a score. Pays `points` for each new square of the level
  *  reached, `cell` pixels wide. A square only pays once a round, so dying and running back earns nothing.
+ * race ({ lap: hex, spot: hex, spots: hex, points }): for races. Bytes holding the lap, the stretch of track the player is on and
+ *  how many stretches a lap has. Pays for each stretch gained past the furthest so far.
  * outlast ({ own: hex, others: [hex], points }): bytes that turn 0 when a player is out. Pays for each rival who goes out before you.
  */
 export class ScoreKeeper {
@@ -121,6 +123,11 @@ export class ScoreKeeper {
     return [x, y].filter(Boolean).map((spec) => Math.floor(readValue(ram, spec) / cell)).join();
   }
 
+  #distance(ram) {
+    const [lap, spot, spots] = ['lap', 'spot', 'spots'].map((k) => ram[hex(this.challenge.race[k])]);
+    return { total: lap * spots + spot, spots };
+  }
+
   /** Call right after a save state is loaded so the jump isn't scored. */
   sync(ram) {
     this.lastScores = this.scores.map((spec) => readValue(ram, spec));
@@ -128,6 +135,7 @@ export class ScoreKeeper {
     this.lastLives = this.challenge.lives ? readValue(ram, this.challenge.lives) : null;
     this.lastOthers = this.challenge.outlast?.others.map((a) => ram[hex(a)]);
     if (this.challenge.explore) this.explored.add(this.#square(ram));
+    if (this.challenge.race) this.furthest = this.#distance(ram).total;
   }
 
   /** Call after each frame. Returns 'died' or 'won' when the player should go back to the start. */
@@ -150,6 +158,13 @@ export class ScoreKeeper {
       const square = this.#square(ram);
       if (!this.explored.has(square)) this.points += c.explore.points;
       this.explored.add(square);
+    }
+
+    if (c.race) {
+      const { total, spots } = this.#distance(ram);
+      const gain = total - this.furthest;
+      // a big jump is the lap and stretch being updated at different moments, not driving
+      if (gain > 0 && gain < spots / 2) { this.points += gain * c.race.points; this.furthest = total; }
     }
 
     c.outlast?.others.forEach((a, i) => {

@@ -4,7 +4,9 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import createCore from '../node_modules/romdev-platform-snes/wasm/snes9x_libretro.js';
-import { Emulator, parseScript } from '../public/js/emulator.js';
+import { Emulator } from '../public/js/emulator.js';
+import builtIn from '../challenges/index.js';
+import { Library, readFirmware } from '../server/library.js';
 
 export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -12,23 +14,18 @@ export async function boot(romName, pads = 1) {
   const games = path.join(ROOT, 'games');
   const file = fs.readdirSync(games).find((f) => f.toLowerCase().includes(romName.toLowerCase()));
   if (!file) throw new Error(`No ROM matching "${romName}"`);
-  const emu = await Emulator.create(createCore);
+  const emu = await Emulator.create(createCore, {}, readFirmware());
   emu.loadRom(fs.readFileSync(path.join(games, file)), pads);
   return emu;
 }
 
-/** Runs an input script. onFrame(frameNumber) is called after each frame. */
-export function play(emu, script, onFrame) {
-  let n = 0;
-  for (const [count, mask] of parseScript(script)) {
-    emu.input = mask;
-    for (let i = 0; i < count; i++) {
-      emu.runFrame();
-      onFrame?.(++n);
-    }
-  }
-  emu.input = 0;
-  return n;
+/** The user's games and the built-in challenges they have the ROM for, narrowed by a pattern matched against ids. */
+export function challengesFor(pattern = '') {
+  const library = new Library();
+  const files = new Map(library.roms().map((r) => [r.id, path.basename(r.file)]));
+  const list = builtIn.filter((c) => files.has(c.rom) && new RegExp(pattern).test(c.id));
+  if (!list.length) throw new Error(`No challenge matches "${pattern}"`);
+  return { library, list, fileOf: (c) => files.get(c.rom) };
 }
 
 /** Collects screenshots into one contact-sheet PNG. */

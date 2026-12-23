@@ -1,4 +1,5 @@
 import { BIT } from './emulator.js';
+import { computerPlayer } from './bot.js';
 import { ScoreKeeper } from './challenge.js';
 import { buildRotation, fits, roundPoints, places, seatPlayers } from './rotation.js';
 import { readDevices, deviceName, Presses } from './input.js';
@@ -20,7 +21,7 @@ let library = { roms: [], challenges: [] };
 const LEVELS = ['', 'Easy', 'Medium', 'Hard'];
 
 let players = []; // { device, total, console, keeper, ... }
-let tables = []; // this round's screens: { console, seats: [{ pad, player }] }, player is null for a computer stand-in
+let tables = []; // this round's screens: { console, seats: [{ pad, player, bot }] }, player is null for a computer stand-in
 let lobbyOpen = true;
 const presses = new Presses();
 
@@ -61,7 +62,7 @@ function drawLobby() {
     }
     return li;
   }));
-  const building = library.challenges.filter((c) => !c.ready && !c.error).length;
+  const building = library.challenges.filter((c) => !c.ready && !c.error && !c.missing).length;
   const broken = library.challenges.filter((c) => c.error);
   $('start').disabled = !players.length || !playable().length;
   const note = $('lobby-note');
@@ -77,8 +78,9 @@ function drawLobby() {
   const groups = new Map();
   for (const c of library.challenges) groups.set(c.group, [...(groups.get(c.group) ?? []), c]);
   const count = (list) => {
+    if (list.some((c) => c.missing)) return 'Needs a chip data file: see firmware/README.md';
     const now = list.filter((c) => fits(c, players.length));
-    if (!now.length) return 'Needs 2 or more players';
+    if (!now.length) return players.length < 2 ? 'Needs 2 or more players' : `Not for ${players.length} players`;
     const n = now.filter(rightLevel).length;
     return n ? `${n} ${n === 1 ? 'level' : 'levels'}` : 'None at this difficulty';
   };
@@ -99,7 +101,7 @@ async function refreshLibrary() {
     const r = await fetch('/api/library');
     library = await r.json();
     drawLobby();
-    if (lobbyOpen && library.challenges.some((c) => !c.ready && !c.error)) setTimeout(refreshLibrary, 1000);
+    if (lobbyOpen && library.challenges.some((c) => !c.ready && !c.error && !c.missing)) setTimeout(refreshLibrary, 1000);
   } catch {
     $('lobby-note').textContent = 'Lost contact with the game server. Is it still running?';
   }
@@ -140,7 +142,7 @@ function showCard(...children) {
 function buildSeats(challenge, round) {
   tables = seatPlayers(challenge, players, round).map((group) => ({
     console: group[0].console,
-    seats: (challenge.seats ?? [{ pad: 1 }]).map((seat, i) => ({ ...seat, player: group[i] ?? null })),
+    seats: (challenge.seats ?? [{ pad: 1 }]).map((seat, i) => ({ ...seat, player: group[i] ?? null, bot: computerPlayer(challenge.bot) })),
   }));
   $('screens').dataset.count = tables.length;
   $('screens').replaceChildren(...tables.map((table) => {
@@ -176,16 +178,6 @@ function flash(p, text) {
   p.flashEl.classList.remove('on');
   void p.flashEl.offsetWidth; // restart the animation
   p.flashEl.classList.add('on');
-}
-
-function botInput(p) {
-  if ((p.botLeft = (p.botLeft ?? 0) - 1) <= 0) {
-    const r = Math.random();
-    p.botMask = (r < 0.65 ? BIT.right : r < 0.75 ? BIT.left : r < 0.87 ? BIT.up : BIT.down) | (Math.random() < 0.4 ? BIT.b : 0);
-    p.botMash = [BIT.y, BIT.y, BIT.b, BIT.a, 0, 0][Math.floor(Math.random() * 6)];
-    p.botLeft = 5 + Math.random() * 25;
-  }
-  return p.botMask | (p.botLeft % 8 < 4 ? p.botMash : 0);
 }
 
 /** Resolves when any player presses A or Start, the button is clicked, or time runs out. */
@@ -251,7 +243,7 @@ async function playRound(challenge, index, count, seconds, next) {
   for (const t of tables) {
     t.console.insert(challenge.rom, rom, challenge.pads);
     t.console.preview(state);
-    for (const { player: p, pad, name, ...rules } of t.seats) {
+    for (const { player: p, pad, name, bot, ...rules } of t.seats) {
       if (!p) continue;
       p.keeper = new ScoreKeeper({ ...challenge, ...rules });
       p.keeper.sync(t.console.emu.ram);
@@ -313,8 +305,8 @@ function runRound(challenge, state, seconds) {
         if (missing >= 0) return pause(`Player ${missing + 1} unplugged`, 'Reconnect the controller, press a button on it, then resume.');
         for (const t of tables) {
           const inputs = [];
-          for (const { player: p, pad } of t.seats) {
-            inputs[pad - 1] = (!p ? botInput(t) : isBot(p) ? botInput(p) : devices.get(p.device)) & allowed;
+          for (const { player: p, pad, bot } of t.seats) {
+            inputs[pad - 1] = (!p || isBot(p) ? bot() : devices.get(p.device)) & allowed;
           }
           t.console.frame(inputs);
           const { ram } = t.console.emu;

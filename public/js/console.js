@@ -17,10 +17,16 @@ async function fetchBytes(url) {
 export const fetchRom = (id) => fetchBytes(`/rom/${id}`);
 export const fetchState = (id) => fetchBytes(`/state/${id}`);
 
+/** Chip data from the firmware folder, for the few cartridges that need it. */
+let firmware;
+const fetchFirmware = () => (firmware ??= fetch('/api/firmware').then((r) => r.json()).then((files) => Object.fromEntries(
+  Object.entries(files).map(([name, text]) => [name, Uint8Array.from(atob(text), (c) => c.charCodeAt(0))]),
+)));
+
 export class Console {
   static async create() {
-    const wasmBinary = await fetchBytes('/core/snes9x_libretro.wasm');
-    return new Console(await Emulator.create(createCore, { wasmBinary }));
+    const [wasmBinary, chips] = await Promise.all([fetchBytes('/core/snes9x_libretro.wasm'), fetchFirmware()]);
+    return new Console(await Emulator.create(createCore, { wasmBinary }, chips));
   }
 
   constructor(emu) {

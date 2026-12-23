@@ -8,7 +8,8 @@ import builtIn from '../challenges/index.js';
 
 export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GAMES = path.join(ROOT, 'games');
-const STATES = path.join(ROOT, 'data', 'states');
+const FIRMWARE = path.join(ROOT, 'firmware');
+export const STATES = path.join(ROOT, 'data', 'states');
 const CUSTOM = path.join(ROOT, 'data', 'custom');
 const CORE_VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules/romdev-platform-snes/package.json'))).version;
 const MAX_WORKERS = 4;
@@ -16,6 +17,13 @@ const MAX_WORKERS = 4;
 export function readRom(file) {
   const bytes = fs.readFileSync(file);
   return bytes.length % 1024 === 512 ? bytes.subarray(512) : bytes; // drop copier header
+}
+
+/** The user's own chip data, by file name. The emulator looks these up itself when a cartridge needs one. */
+export function readFirmware() {
+  if (!fs.existsSync(FIRMWARE)) return {};
+  return Object.fromEntries(fs.readdirSync(FIRMWARE).filter((f) => /^(dsp1b|dsp3|st010)(\.data)?\.rom$|^st01[18]\.rom$/.test(f))
+    .map((f) => [f, fs.readFileSync(path.join(FIRMWARE, f))]));
 }
 
 export class Library {
@@ -61,12 +69,14 @@ export class Library {
   /** Everything the client needs. Also starts building any missing start states. */
   list() {
     const roms = this.roms();
+    const chips = Object.keys(readFirmware());
     const byId = new Map(roms.map((r) => [r.id, r]));
     const challenges = [...builtIn, ...this.custom()].filter((c) => byId.has(c.rom)).map((c) => {
+      const { setup, ...meta } = c;
+      if (c.firmware && !chips.some((f) => f.startsWith(c.firmware))) return { ...meta, ready: false, missing: c.firmware };
       const file = this.stateFile(c);
       const ready = fs.existsSync(file);
       if (!ready && !c.custom) this.build(c, byId.get(c.rom).file, file);
-      const { setup, ...meta } = c;
       return { ...meta, ready, error: this.failed.get(file) };
     });
     return {

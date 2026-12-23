@@ -87,6 +87,19 @@ test('exploring pays once for each new square, even after a restart', () => {
   ram[0] = 40; k.update(ram);
   assert.equal(k.points, 20);
 });
+test('racing pays for distance, not for going backwards or a counter updating late', () => {
+  const ram = Uint8Array.from([127, 28, 30]); // just behind the start line, 30 stretches to a lap
+  const k = new ScoreKeeper({ race: { lap: '0', spot: '1', spots: '2', points: 10 } });
+  k.sync(ram);
+  ram[1] = 29; k.update(ram);
+  assert.equal(k.points, 10);
+  ram[0] = 128; k.update(ram); // the lap ticks over a frame before the stretch does
+  ram[1] = 0; k.update(ram);
+  assert.equal(k.points, 20);
+  ram[0] = 127; ram[1] = 25; k.update(ram);
+  ram[0] = 128; ram[1] = 1; k.update(ram);
+  assert.equal(k.points, 30);
+});
 test('outlasting pays only while you are still in', () => {
   const ram = Uint8Array.from([255, 255, 255, 0]);
   const k = new ScoreKeeper({ outlast: { own: '0', others: ['1', '2', '3'], points: 100 } });
@@ -99,6 +112,7 @@ test('outlasting pays only while you are still in', () => {
 });
 test('input scripts parse and reject typos', () => {
   assert.deepEqual(parseScript('10 5:start 3:right+b'), [[10, 0], [5, BIT.start], [3, BIT.right | BIT.b]]);
+  assert.deepEqual(parseScript('2*(5 6:b) 9'), [[5, 0], [6, BIT.b], [5, 0], [6, BIT.b], [9, 0]]);
   assert.throws(() => parseScript('5:strat'));
   assert.throws(() => parseScript('x'));
 });
@@ -106,9 +120,9 @@ test('built-in challenges are well formed', () => {
   assert.equal(new Set(challenges.map((c) => c.id)).size, challenges.length);
   for (const c of challenges) {
     assert.match(c.rom, /^[0-9a-f]{40}$/);
-    assert.ok(c.title && c.group && c.goal && (c.seats ?? [c]).every((s) => s.damage || s.explore || s.outlast || [s.score].flat().every((spec) => spec?.addr)), c.id);
+    assert.ok(c.title && c.group && c.goal && (c.seats ?? [c]).every((s) => s.damage || s.explore || s.outlast || s.race || [s.score].flat().every((spec) => spec?.addr)), c.id);
     assert.ok([1, 2, 3].includes(c.difficulty), `${c.id} has a difficulty`);
-    assert.ok(c.lives || c.dead || c.seats || ['NBA Jam', 'Tiny Toon Wacky Sports'].includes(c.group), `${c.id} can detect a death`); // nobody dies in sports
+    assert.ok(c.lives || c.dead || c.seats || ['NBA Jam', 'Tiny Toon Wacky Sports', 'Super Mario Kart'].includes(c.group), `${c.id} can detect a death`); // nobody dies in sports or races
     for (const s of c.setup) parseScript(typeof s === 'string' ? s : s.input);
   }
 });

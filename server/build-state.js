@@ -4,10 +4,10 @@ import { workerData } from 'node:worker_threads';
 import createCore from 'romdev-platform-snes/wasm/snes9x_libretro.js';
 import { Emulator } from '../public/js/emulator.js';
 import { runSetup } from '../public/js/challenge.js';
-import { readRom } from './library.js';
+import { readRom, readFirmware } from './library.js';
 
 const { romFile, stateFile, setup, pads } = workerData;
-const emu = await Emulator.create(createCore);
+const emu = await Emulator.create(createCore, {}, readFirmware());
 emu.skipVideo = true;
 emu.loadRom(readRom(romFile), pads);
 runSetup(emu, setup);
