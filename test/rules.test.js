@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildRotation, roundPoints, places } from '../public/js/rotation.js';
+import { readValue, findValue, ScoreKeeper } from '../public/js/challenge.js';
+import { parseScript, BIT } from '../public/js/emulator.js';
+import challenges from '../challenges/index.js';
+
+test('rotation never plays the same game twice in a row and spreads games evenly', () => {
+  for (let i = 0; i < 200; i++) {
+    const r = buildRotation(challenges, 12);
+    assert.equal(r.length, 12);
+    const counts = {};
+    r.forEach((c, j) => { if (j) assert.notEqual(c.group, r[j - 1].group); counts[c.group] = (counts[c.group] ?? 0) + 1; });
+    assert.ok(Math.max(...Object.values(counts)) <= 3);
+  }
+});
+test('rotation copes with one game, one challenge, or none', () => {
+  assert.equal(buildRotation([{ group: 'a', id: 1 }], 5).length, 5);
+  assert.deepEqual(buildRotation([], 5), []);
+});
+test('round points are proportional to the best score', () => {
+  assert.deepEqual(roundPoints([200, 100, 0]), [1000, 500, 0]);
+  assert.deepEqual(roundPoints([0, 0]), [0, 0]);
+  assert.deepEqual(roundPoints([50], 200), [250]);
+  assert.deepEqual(places([5, 9, 5]), [2, 1, 2]);
+});
+test('findValue finds each encoding and readValue agrees', () => {
+  const ram = new Uint8Array(4096);
+  ram.set([0x39, 0x30], 100); // 12345 int le
+  ram.set([1, 0x23, 0x45], 200); // bcd be
+  ram.set([5, 0, 4, 0, 3, 0, 2, 0, 1, 0], 300); // digits le, stride 2
+  const found = findValue(ram, 12345);
+  for (const [addr, format] of [['0064', 'int'], ['00c8', 'bcd'], ['012c', 'digits']]) {
+    assert.ok(found.some((s) => s.addr === addr && s.format === format), `${format} at ${addr}`);
+  }
+  for (const s of found) assert.equal(readValue(ram, s), 12345);
+});
+test('score keeper banks gains across resets, deaths and wins', () => {
+  const ram = new Uint8Array(16);
+  const k = new ScoreKeeper({ score: { addr: '0', size: 1, scale: 10 }, lives: { addr: '1', size: 1 }, win: { addr: '2', size: 1, in: [1] }, winBonus: 7 });
+  ram[1] = 3; k.sync(ram);
+  ram[0] = 5; assert.equal(k.update(ram), null);
+  ram[0] = 0; ram[1] = 2; assert.equal(k.update(ram), 'died');
+  ram[1] = 3; k.sync(ram);
+  ram[0] = 2; ram[2] = 1; assert.equal(k.update(ram), 'won');
+  assert.deepEqual([k.points, k.deaths, k.wins], [77, 1, 1]);
+});
+test('damage pays for drops only', () => {
+  const ram = new Uint8Array(16);
+  const k = new ScoreKeeper({ score: { addr: '0', size: 1 }, damage: { addrs: ['3'], scale: 20 } });
+  k.sync(ram);
+  ram[3] = 10; k.update(ram);
+  ram[3] = 7; k.update(ram);
+  k.update(ram);
+  assert.equal(k.points, 60);
+});
+test('input scripts parse and reject typos', () => {
+  assert.deepEqual(parseScript('10 5:start 3:right+b'), [[10, 0], [5, BIT.start], [3, BIT.right | BIT.b]]);
+  assert.throws(() => parseScript('5:strat'));
+  assert.throws(() => parseScript('x'));
+});
+test('built-in challenges are well formed', () => {
+  assert.equal(new Set(challenges.map((c) => c.id)).size, challenges.length);
+  for (const c of challenges) {
+    assert.match(c.rom, /^[0-9a-f]{40}$/);
+    assert.ok(c.title && c.group && c.goal && c.score.addr, c.id);
+    assert.ok(c.lives || c.dead, `${c.id} can detect a death`);
+    for (const s of c.setup) parseScript(typeof s === 'string' ? s : s.input);
+  }
+});

@@ -1,0 +1,139 @@
+// Challenge logic shared by the game, the studio and the server.
+import { parseScript } from './emulator.js';
+
+const hex = (s) => parseInt(s, 16);
+
+/**
+ * Plays setup steps from power-on. A step is an input script string, or
+ * { input, hold: { "<hex wram addr>": byte } } to force RAM values while it runs (level select).
+ */
+export function runSetup(emu, steps, onFrame) {
+  for (const raw of steps) {
+    const step = typeof raw === 'string' ? { input: raw } : raw;
+    const holds = Object.entries(step.hold ?? {}).map(([a, v]) => [hex(a), v]);
+    for (const [count, mask] of parseScript(step.input)) {
+      emu.input = mask;
+      for (let i = 0; i < count; i++) {
+        if (holds.length) {
+          const ram = emu.ram;
+          for (const [a, v] of holds) ram[a] = v;
+        }
+        emu.runFrame();
+        onFrame?.();
+      }
+    }
+  }
+  emu.input = 0;
+}
+
+/**
+ * Reads a number from RAM.
+ * spec: { addr: hex, size: bytes, format: 'int'|'bcd'|'digits', order: 'le'|'be', scale, zero, stride }
+ *  int    - plain binary
+ *  bcd    - two decimal digits per byte
+ *  stride - bytes between digits/bytes, default 1 (2 when a game keeps one digit per 16-bit word)
+ *  digits - one digit per byte; `zero` is the byte that means "0", other non-digits read as blank
+ */
+export function readValue(ram, spec) {
+  const base = hex(spec.addr);
+  const stride = spec.stride ?? 1;
+  let value = 0;
+  for (let i = 0; i < spec.size; i++) {
+    const byte = ram[base + stride * (spec.order === 'le' ? spec.size - 1 - i : i)];
+    if (spec.format === 'bcd') value = value * 100 + (byte >> 4) * 10 + (byte & 15);
+    else if (spec.format === 'digits') {
+      const d = byte - (spec.zero ?? 0);
+      value = value * 10 + (d >= 0 && d <= 9 ? d : 0);
+    } else value = value * 256 + byte;
+  }
+  return value * (spec.scale ?? 1);
+}
+
+/** Finds every place in RAM that could be holding `value` as shown on screen. */
+export function findValue(ram, value) {
+  const found = [];
+  const scan = (bytes, make, stride = 1) => {
+    outer: for (let a = 0; a + bytes.length * stride <= ram.length; a++) {
+      for (let i = 0; i < bytes.length; i++) if (ram[a + i * stride] !== bytes[i]) continue outer;
+      found.push(make(a.toString(16).padStart(4, '0')));
+    }
+  };
+  for (const scale of [1, 10, 100]) {
+    if (value % scale || value / scale < 1) continue;
+    const v = value / scale;
+    const s = String(v);
+    for (const size of [2, 3, 4]) {
+      if (v < 256 ** size) {
+        const le = Array.from({ length: size }, (_, i) => Math.floor(v / 256 ** i) % 256);
+        scan(le, (addr) => ({ addr, size, format: 'int', order: 'le', scale }));
+        scan([...le].reverse(), (addr) => ({ addr, size, format: 'int', order: 'be', scale }));
+      }
+      if (s.length <= size * 2) {
+        const be = s.padStart(size * 2, '0').match(/../g).map(hex);
+        scan(be, (addr) => ({ addr, size, format: 'bcd', order: 'be', scale }));
+        scan([...be].reverse(), (addr) => ({ addr, size, format: 'bcd', order: 'le', scale }));
+      }
+    }
+    for (const size of [5, 6, 7]) {
+      if (s.length > size) continue;
+      const be = s.padStart(size, '0').split('').map(Number);
+      for (const stride of [1, 2]) {
+        scan(be, (addr) => ({ addr, size, format: 'digits', order: 'be', scale, stride }), stride);
+        scan([...be].reverse(), (addr) => ({ addr, size, format: 'digits', order: 'le', scale, stride }), stride);
+      }
+    }
+  }
+  return found;
+}
+
+/**
+ * Turns raw RAM into round points. Only increases count, so points already earned survive
+ * a death, a game-over reset, or being put back at the start.
+ *
+ * Challenge fields used: score (spec), lives (spec), dead / win ({ ...spec, in: [values] }), winBonus, maxGain,
+ * damage ({ addrs: [hex], scale }): bytes such as enemy HP that pay `scale` points for each point they fall.
+ */
+export class ScoreKeeper {
+  constructor(challenge) {
+    this.challenge = challenge;
+    this.points = 0;
+    this.deaths = 0;
+    this.wins = 0;
+  }
+
+  /** Call right after a save state is loaded so the jump isn't scored. */
+  sync(ram) {
+    this.lastScore = readValue(ram, this.challenge.score);
+    this.lastDamage = this.challenge.damage?.addrs.map((a) => ram[hex(a)]);
+    this.lastLives = this.challenge.lives ? readValue(ram, this.challenge.lives) : null;
+  }
+
+  /** Call after each frame. Returns 'died' or 'won' when the player should go back to the start. */
+  update(ram) {
+    const c = this.challenge;
+    const score = readValue(ram, c.score);
+    const gain = score - this.lastScore;
+    if (gain > 0 && gain <= (c.maxGain ?? 100000)) this.points += gain;
+    this.lastScore = score;
+
+    c.damage?.addrs.forEach((a, i) => {
+      const now = ram[hex(a)];
+      this.points += Math.max(0, this.lastDamage[i] - now) * c.damage.scale;
+      this.lastDamage[i] = now;
+    });
+
+    if (c.win && c.win.in.includes(readValue(ram, c.win))) {
+      this.wins++;
+      this.points += c.winBonus ?? 0;
+      return 'won';
+    }
+    let died = Boolean(c.dead && c.dead.in.includes(readValue(ram, c.dead)));
+    if (c.lives) {
+      const lives = readValue(ram, c.lives);
+      died ||= lives === this.lastLives - 1;
+      this.lastLives = lives;
+    }
+    if (died) this.deaths++;
+    return died ? 'died' : null;
+  }
+}

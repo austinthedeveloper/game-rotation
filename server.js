@@ -1,0 +1,80 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { Library, ROOT, readRom } from './server/library.js';
+
+const PORT = Number(process.env.PORT) || 4646;
+const PUBLIC = path.join(ROOT, 'public');
+const CORE = path.join(ROOT, 'node_modules', 'romdev-platform-snes', 'wasm');
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.wasm': 'application/wasm', '.svg': 'image/svg+xml',
+};
+const library = new Library();
+
+const send = (res, status, body, type = 'application/json') => {
+  const data = type === 'application/json' ? JSON.stringify(body) : body;
+  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
+  res.end(data);
+};
+
+function sendFile(res, base, rel) {
+  const file = path.join(base, path.normalize(rel));
+  if (!file.startsWith(base + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    return send(res, 404, { error: 'Not found' });
+  }
+  send(res, 200, fs.readFileSync(file), TYPES[path.extname(file)] ?? 'application/octet-stream');
+}
+
+async function readBody(req, limit = 4 * 1024 * 1024) {
+  const chunks = [];
+  let size = 0;
+  for await (const c of req) {
+    if ((size += c.length) > limit) throw new Error('Request too large');
+    chunks.push(c);
+  }
+  return Buffer.concat(chunks);
+}
+
+async function handle(req, res) {
+  // Local-only server: refuse other hosts (DNS rebinding) and cross-site writes.
+  if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host ?? '')) return send(res, 403, { error: 'Forbidden' });
+  if (req.method !== 'GET' && req.headers.origin !== `http://${req.headers.host}`) return send(res, 403, { error: 'Forbidden' });
+
+  const url = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+  const [, area, id] = url.split('/');
+
+  if (req.method === 'GET') {
+    if (url === '/api/library') return send(res, 200, library.list());
+    if (area === 'rom') {
+      const rom = library.roms().find((r) => r.id === id);
+      return rom ? send(res, 200, readRom(rom.file), 'application/octet-stream') : send(res, 404, { error: 'No such ROM' });
+    }
+    if (area === 'state') {
+      const challenge = library.find(id);
+      const file = challenge && library.stateFile(challenge);
+      return file && fs.existsSync(file)
+        ? send(res, 200, fs.readFileSync(file), 'application/octet-stream')
+        : send(res, 404, { error: 'Start state is not ready' });
+    }
+    if (area === 'core') return sendFile(res, CORE, id ?? '');
+    return sendFile(res, PUBLIC, url === '/' ? 'index.html' : url);
+  }
+  if (req.method === 'POST' && url === '/api/custom') {
+    const { state, ...challenge } = JSON.parse(await readBody(req));
+    return send(res, 201, library.saveCustom(challenge, Buffer.from(state ?? '', 'base64')));
+  }
+  if (req.method === 'DELETE' && url.startsWith('/api/custom/')) {
+    library.deleteCustom(url.slice('/api/custom/'.length));
+    return send(res, 200, { ok: true });
+  }
+  send(res, 405, { error: 'Method not allowed' });
+}
+
+http.createServer((req, res) => {
+  handle(req, res).catch((e) => { if (!res.headersSent) send(res, 400, { error: e.message }); });
+}).listen(PORT, '127.0.0.1', () => {
+  const { roms, challenges } = library.list();
+  console.log(`Game Rotation: http://localhost:${PORT}`);
+  console.log(`${roms.length} ROMs, ${challenges.length} challenges, ${challenges.filter((c) => !c.ready).length} still being prepared`);
+});

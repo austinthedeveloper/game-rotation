@@ -1,0 +1,6 @@
+# ROMs and anything derived from them stay local
+games/*
+!games/.gitkeep
+data/
+node_modules/
+*.log

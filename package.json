@@ -1,0 +1,14 @@
+{
+  "name": "game-rotation",
+  "version": "0.1.0",
+  "private": true,
+  "description": "1-4 player score-hunt party game that rotates through pieces of retro games",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "romdev-platform-snes": "0.12.3"
+  }
+}
