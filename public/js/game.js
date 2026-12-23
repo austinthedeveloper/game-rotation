@@ -323,7 +323,7 @@ function runRound(challenge, state, seconds) {
             const event = p?.keeper.update(ram);
             if (!event) continue;
             restart = true;
-            flash(p, event === 'won' ? `${challenge.seats ? 'Knockout!' : 'Cleared!'} +${challenge.winBonus ?? 0}` : 'Try again');
+            flash(p, event === 'won' ? `${challenge.winText ?? (challenge.seats ? 'Knockout!' : 'Cleared!')} +${challenge.winBonus ?? 0}` : 'Try again');
           }
           if (restart) {
             t.console.emu.loadState(state);

@@ -102,6 +102,9 @@ const ruleMet = (ram, rule) => {
  *
  * Challenge fields used: score (spec, or a list of specs that all pay), lives (spec), dead / win ({ ...spec, in: [values] } or { ...spec, not: [values] }; win may be a list, any of which counts), winBonus, maxGain,
  * damage ({ addrs: [hex], scale }): bytes such as enemy HP that pay `scale` points for each point they fall.
+ * explore ({ x: spec, y: spec, cell, points }): for games without a score. Pays `points` for each new square of the level
+ *  reached, `cell` pixels wide. A square only pays once a round, so dying and running back earns nothing.
+ * outlast ({ own: hex, others: [hex], points }): bytes that turn 0 when a player is out. Pays for each rival who goes out before you.
  */
 export class ScoreKeeper {
   constructor(challenge) {
@@ -110,6 +113,12 @@ export class ScoreKeeper {
     this.points = 0;
     this.deaths = 0;
     this.wins = 0;
+    this.explored = new Set();
+  }
+
+  #square(ram) {
+    const { x, y, cell } = this.challenge.explore;
+    return [x, y].filter(Boolean).map((spec) => Math.floor(readValue(ram, spec) / cell)).join();
   }
 
   /** Call right after a save state is loaded so the jump isn't scored. */
@@ -117,6 +126,8 @@ export class ScoreKeeper {
     this.lastScores = this.scores.map((spec) => readValue(ram, spec));
     this.lastDamage = this.challenge.damage?.addrs.map((a) => ram[hex(a)]);
     this.lastLives = this.challenge.lives ? readValue(ram, this.challenge.lives) : null;
+    this.lastOthers = this.challenge.outlast?.others.map((a) => ram[hex(a)]);
+    if (this.challenge.explore) this.explored.add(this.#square(ram));
   }
 
   /** Call after each frame. Returns 'died' or 'won' when the player should go back to the start. */
@@ -133,6 +144,18 @@ export class ScoreKeeper {
       const now = ram[hex(a)];
       this.points += Math.max(0, this.lastDamage[i] - now) * c.damage.scale;
       this.lastDamage[i] = now;
+    });
+
+    if (c.explore) {
+      const square = this.#square(ram);
+      if (!this.explored.has(square)) this.points += c.explore.points;
+      this.explored.add(square);
+    }
+
+    c.outlast?.others.forEach((a, i) => {
+      const now = ram[hex(a)];
+      if (!now && this.lastOthers[i] && ram[hex(c.outlast.own)]) this.points += c.outlast.points;
+      this.lastOthers[i] = now;
     });
 
     if (c.win && [c.win].flat().some((rule) => ruleMet(ram, rule))) {

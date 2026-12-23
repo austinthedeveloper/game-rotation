@@ -3,10 +3,8 @@
 // `block` lists buttons players can't use (Start opens quit/save menus in the Mario games).
 // `group` is the game shown to players; the rotation spreads rounds across groups.
 import { difficulty } from './difficulty.js';
+import moreGames, { tap } from './more-games.js';
 import { rtypeAsteroids, rtypeMines, gradiusDesert, paperboyFarSide } from './recordings.js';
-
-/** Presses one button repeatedly: wait `gap` frames, tap, n times over. */
-const tap = (n, button, gap) => Array(n).fill(`${gap} 6:${button}`).join(' ');
 
 // ---------------------------------------------------------------- Super Mario All-Stars + World
 const allStars = 'd245e41a2b590f7d63666b0772cbddfb26f254a2';
@@ -276,6 +274,7 @@ const challenges = [
   versus('liu-kang-cyrax', ['Liu Kang', 4], ['Cyrax', 0]),
   paperboy('monday', 'Monday Route', 'Deliver papers with A. Breaking things pays too', ['116']),
   paperboy('far-side', 'Far Side of the Street', 'Deliver papers with A. Breaking things pays too', ['6:a 114 6:a', paperboyFarSide]),
+  ...moreGames,
 ];
 
 export default challenges.map((c) => ({ ...c, difficulty: difficulty[c.id] }));

@@ -74,6 +74,29 @@ test('damage pays for drops only', () => {
   k.update(ram);
   assert.equal(k.points, 60);
 });
+test('exploring pays once for each new square, even after a restart', () => {
+  const ram = new Uint8Array(16);
+  const k = new ScoreKeeper({ explore: { x: { addr: '0', size: 1 }, y: { addr: '1', size: 1 }, cell: 32, points: 10 } });
+  k.sync(ram);
+  ram[0] = 31; k.update(ram);
+  assert.equal(k.points, 0);
+  ram[0] = 32; k.update(ram);
+  ram[1] = 40; k.update(ram);
+  assert.equal(k.points, 20);
+  ram[0] = 0; ram[1] = 0; k.sync(ram);
+  ram[0] = 40; k.update(ram);
+  assert.equal(k.points, 20);
+});
+test('outlasting pays only while you are still in', () => {
+  const ram = Uint8Array.from([255, 255, 255, 0]);
+  const k = new ScoreKeeper({ outlast: { own: '0', others: ['1', '2', '3'], points: 100 } });
+  k.sync(ram);
+  ram[1] = 0; k.update(ram); k.update(ram);
+  assert.equal(k.points, 100);
+  ram[0] = 0; k.update(ram);
+  ram[2] = 0; k.update(ram);
+  assert.equal(k.points, 100);
+});
 test('input scripts parse and reject typos', () => {
   assert.deepEqual(parseScript('10 5:start 3:right+b'), [[10, 0], [5, BIT.start], [3, BIT.right | BIT.b]]);
   assert.throws(() => parseScript('5:strat'));
@@ -83,9 +106,9 @@ test('built-in challenges are well formed', () => {
   assert.equal(new Set(challenges.map((c) => c.id)).size, challenges.length);
   for (const c of challenges) {
     assert.match(c.rom, /^[0-9a-f]{40}$/);
-    assert.ok(c.title && c.group && c.goal && (c.seats ?? [c]).every((s) => s.damage || [s.score].flat().every((spec) => spec.addr)), c.id);
+    assert.ok(c.title && c.group && c.goal && (c.seats ?? [c]).every((s) => s.damage || s.explore || s.outlast || [s.score].flat().every((spec) => spec?.addr)), c.id);
     assert.ok([1, 2, 3].includes(c.difficulty), `${c.id} has a difficulty`);
-    assert.ok(c.lives || c.dead || c.seats || c.group === 'NBA Jam', `${c.id} can detect a death`); // nobody dies in NBA Jam
+    assert.ok(c.lives || c.dead || c.seats || ['NBA Jam', 'Tiny Toon Wacky Sports'].includes(c.group), `${c.id} can detect a death`); // nobody dies in sports
     for (const s of c.setup) parseScript(typeof s === 'string' ? s : s.input);
   }
 });
