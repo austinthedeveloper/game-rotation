@@ -12,7 +12,12 @@ const EASY = `
   court-4-suns court-4-nuggets court-3-suns court-3-nuggets court-2-suns court-2-nuggets court-team-suns court-team-nuggets
   dkc1-jungle dkc1-jungle-team dkc2-pirate dkc2-pirate-team dkc3-limbo dkc3-limbo-team dkc3-riverside dkc3-riverside-team
   battle-1-normal battle-2-normal battle-3-normal battle-4-normal buster-school wereback-parade
-  ${wacky('icecream')} ${wacky('ski')} wacky-1-birdman`;
+  ${wacky('icecream')} ${wacky('ski')} wacky-1-birdman
+  sor2-street sor2-street-team sor2-duel tmnthh-sewer tmnthh-sewer-team tmnthh-alley tmnthh-alley-team sunset-town sunset-town-team sunset-versus
+  snowbros-1 snowbros-1-team snowbros-5 snowbros-5-team gunstar-forest-team megabomb-2-grass megabomb-3-grass megabomb-4-grass
+  micro2-2-coaster micro2-3-coaster micro2-4-coaster dashin-city meanbean-arms meanbean-versus
+  smashtv-arena-team acme-soccer acme-basketball acme-soccer-versus acme-basketball-versus sonick-mushroom worldillusion-forest worldillusion-forest-team castle-forest ristar-1-1 toejam2-funky-forest-team toejam2-homey-street-team toejam2-snowy-street-team toejam2-lower-funkytown-team aladdin-agrabah aladdin-desert headdy-2-1 rocketknight-village
+  acme-soccer-doubles acme-basketball-doubles`;
 const MEDIUM = `
   sonic1-marble sonic1-spring-yard sonic1-star-light sonic2-chemical-plant sonic2-aquatic-ruin sonic2-casino-night sonic2-oil-ocean
   sonic3-hydrocity sonic3-marble-garden sonic3-carnival-night sonic3-launch-base sonic3d-diamond-dust sonic3d-volcano-valley sonic3d-gene-gadget
@@ -34,7 +39,12 @@ const MEDIUM = `
   bomberman-1-1 bomberman-1-1-coop bomberman-2-1 bomberman-2-1-coop
   battle-2-bomb battle-3-bomb battle-4-bomb battle-2-belt battle-3-belt battle-4-belt
   wereback-manhattan wereback-subway wereback-balloons wereback-park wereback-zoo wereback-circus
-  buster-west buster-saloon buster-mansion ${wacky('obstacle-1')} ${wacky('obstacle-3')}`;
+  buster-west buster-saloon buster-mansion ${wacky('obstacle-1')} ${wacky('obstacle-3')}
+  sor2-bridge sor2-bridge-team sor2-park sor2-park-team sor2-stadium sor2-ship-team sor2-beach-team tmnthh-ghost-ship-team tmnthh-garden-team
+  gunstar-forest gunstar-mine gunstar-mine-team gunstar-airship-team gunstar-fortress-team sunset-train sunset-train-team sunset-cliffs-team
+  snowbros-11 snowbros-11-team snowbros-15 snowbros-21-team megabomb-1-grass megabomb-1-ice megabomb-2-ice megabomb-3-ice megabomb-4-ice megabomb-2-mine megabomb-3-mine megabomb-4-mine
+  micro2-2-treehouse micro2-3-treehouse micro2-4-treehouse micro2-2-garage micro2-3-garage micro2-4-garage dashin-desert dashin-jungle dashin-ruins meanbean-frankly meanbean-coconuts
+  smashtv-arena sonick-flying-battery sonick-sandopolis sonick-lava-reef sonick-sky-sanctuary vectorman-terraport vectorman-tidal-surge vectorman-absolute-zero vectorman-arctic-ridge vectorman-bamboo-mill worldillusion-sky worldillusion-sky-team worldillusion-sea worldillusion-sea-team worldillusion-library worldillusion-library-team worldillusion-garden worldillusion-garden-team castle-deep-forest castle-webs castle-toyland castle-toyland-2 ristar-1-2 ristar-2-1 ristar-3-1 toejam2-slammin-slopes-team toejam2-pesky-place-team aladdin-rooftops aladdin-dungeon aladdin-cave headdy-2-2 headdy-3-1 rocketknight-woods rocketknight-castle rocketknight-cavern`;
 const HARD = `
   sonic1-labyrinth sonic1-scrap-brain sonic2-hill-top sonic2-mystic-cave spinball-showdown classics-missiles-fast
   goldenaxe1-stage-4 goldenaxe1-stage-5 goldenaxe1-death-adder goldenaxe2-lava goldenaxe2-gate goldenaxe2-castle
@@ -43,7 +53,9 @@ const HARD = `
   empire-ice-cave empire-wampa-cave empire-rebel-base empire-at-at empire-hoth-base empire-dagobah empire-dagobah-2 empire-ugnaughts
   finalfight-west-side finalfight-bay-area finalfight-uptown
   dkc1-reptile dkc1-snow dkc2-topsail dkc2-lava dkc3-factory ewj1-lights ewj1-tubes ewj1-intestinal ewj1-heck ewj2-meat
-  kart-bowser-1 kart-rainbow bomberman-4-1 buster-space`;
+  kart-bowser-1 kart-rainbow bomberman-4-1 buster-space
+  sor2-ship sor2-beach sor2-factory tmnthh-ghost-ship tmnthh-garden tmnthh-dojo gunstar-airship gunstar-fortress sunset-cliffs snowbros-8 snowbros-31 snowbros-31-team meanbean-ffuzzy meanbean-scratch
+  sonick-death-egg vectorman-death-alley vectorman-hydroponic-lab castle-toy-soldiers ristar-4-1 ristar-5-1 aladdin-escape rocketknight-canyon rocketknight-keep`;
 
 export const difficulty = Object.fromEntries(
   [EASY, MEDIUM, HARD].flatMap((ids, i) => ids.trim().split(/\s+/).map((id) => [id, i + 1])),

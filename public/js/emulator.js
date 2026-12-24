@@ -14,7 +14,6 @@ const MEMORY_WRAM = 2;
 const PIXEL_XRGB8888 = 1;
 const PIXEL_RGB565 = 2;
 const JOYPAD = 1;
-const MULTITAP = (1 << 8) | JOYPAD;
 
 export class Emulator {
   /**
@@ -108,7 +107,7 @@ export class Emulator {
     }
   }
 
-  /** @param pads how many controllers to plug in; more than two adds a multitap */
+  /** @param pads how many controllers to plug in; more than two adds a multitap, if the game takes one */
   loadRom(bytes, pads = 1) {
     const { mod } = this;
     this.unload();
@@ -127,8 +126,9 @@ export class Emulator {
       throw new Error('The emulator could not load this ROM');
     }
     this.inputs.fill(0);
-    mod._retro_set_controller_port_device(0, JOYPAD);
-    mod._retro_set_controller_port_device(1, pads > 2 && this.system.multitap ? MULTITAP : JOYPAD);
+    const { port, device, fits } = this.system.multitap;
+    const adapter = pads > 2 && fits(bytes);
+    for (const i of [0, 1]) mod._retro_set_controller_port_device(i, adapter && i === port ? device : JOYPAD);
     this.loaded = true;
     this.#readTiming();
   }

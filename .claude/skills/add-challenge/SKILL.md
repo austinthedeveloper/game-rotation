@@ -84,7 +84,7 @@ Start, waits, taps Start eight more times, then runs right holding B. Holding a 
 
 - Give it its own `group` ("Game: Versus"), so it can be switched off separately. Never replace the solo version.
 - `seats` has one entry per player with their `pad` and scoring. `pairs: true` lets 3 or 4 players split into two screens.
-- More than two `pads` plugs in a multitap. NBA Jam and Bomberman need one even when fewer people play.
+- More than two `pads` plugs in a multitap (on the Genesis, only for games whose header lists it). NBA Jam and Bomberman need one even when fewer people play.
 - Teammates without scores of their own: `damage.near` pays whoever stands closest to the enemy that was hit.
 - Joining often takes a press from each controller: `{"input":"6:start 90","pads":[2]}`.
 - Make sure it's really the two-player mode. Donkey Kong Country looked right and scored both players while controller 2 did

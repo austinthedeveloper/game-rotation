@@ -3,7 +3,7 @@
 // Prints the position at the finish (what `finish.to` should be) and saves one row of screenshots per race.
 import fs from 'node:fs';
 import { boot, challengesFor, Sheet } from './lab.js';
-import { ScoreKeeper, readValue } from '../public/js/challenge.js';
+import { ScoreKeeper, playerButtons, readValue } from '../public/js/challenge.js';
 import { parseScript } from '../public/js/emulator.js';
 import { seeded } from '../public/js/bot.js';
 
@@ -25,6 +25,7 @@ for (const c of all.filter((c) => c.finish).filter((_, i) => i % n === k)) {
   const genesis = c.system === 'genesis';
   const moves = weighted(genesis ? { right: 10, 'right+b': 7, left: 1, 'left+b': 1, '': 0.5, down: 1 }
     : { 'right+y': 9, 'right+y+b': 9, 'right+b': 1, 'left+y': 0.6, 'left+y+b': 0.4, '': 0.5 });
+  const pressed = playerButtons(c);
   const emu = await boot(fileOf(c), c.pads);
   emu.skipVideo = true;
   emu.loadState(fs.readFileSync(library.stateFile(c)));
@@ -54,7 +55,7 @@ for (const c of all.filter((c) => c.finish).filter((_, i) => i % n === k)) {
     let held = 0;
     let left = 0;
     for (let f = 1; f <= 120; f++) {
-      if (left-- <= 0) { held = pick(moves); left = 6 + Math.floor(random() * 45); }
+      if (left-- <= 0) { held = pressed(pick(moves)); left = 6 + Math.floor(random() * 45); }
       inputs.push(held);
       emu.input = held;
       emu.runFrame();
