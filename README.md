@@ -35,15 +35,17 @@ your games, the chip data, the browser and your controllers, and says how to fix
   show only the games that are in, or only the ones left out.
 - With two or more players, some rounds share one screen. They're separate entries in the list, so you can untick them or
   the everyone-gets-a-screen versions:
-  - 2 to 4 players: **NBA Jam: One Court**, **Super Bomberman: Battle** and **Tiny Toon Wacky Sports: Party**. The computer
+  - 2 to 4 players: **NBA Jam: One Court**, **Super Bomberman: Battle**, **Super Bomberman 2: Battle** and **Tiny Toon Wacky Sports: Party**. The computer
     plays any empty spots. **Micro Machines 2** and **Mega Bomberman: Battle** have separate levels for 2, 3 and 4 players.
   - **ACME All-Stars: Versus** (soccer and basketball) is 1 on 1, or two on two with exactly 4 players.
   - 1 on 1: **Mortal Kombat 3: Versus**, **Street Fighter II: Versus**, **Super Mario Kart** (alone, you race
     the computer) and **Super Mario Kart: Battle Mode**, **Sonic 2 and 3: Versus**, and
     **Arcade Classics: Versus** (Pong and hockey), **Streets of Rage 2: Versus**, **Sunset Riders: Versus**,
-    **Mean Bean Machine: Versus** and **Dashin' Desperadoes**. Three or four players get two screens at once.
+    **Mean Bean Machine: Versus**, **Dashin' Desperadoes**, **Bust-A-Move: Versus**, **Tetris Attack: Versus**, **Uniracers: Versus**,
+    and **Super Off Road** and **Rock n' Roll Racing** (alone, you race the computer). Three or four players get two screens at once.
   - Two on the same side, scored separately: **Golden Axe 1, 2 and 3: Team**, **Altered Beast: Team**, and the **: Team** versions of Streets of Rage 2,
-    The Hyperstone Heist, Gunstar Heroes, Sunset Riders, Snow Bros, Super Smash TV, World of Illusion and ToeJam & Earl 2. These also
+    The Hyperstone Heist, Gunstar Heroes, Sunset Riders, Snow Bros, Super Smash TV, World of Illusion, ToeJam & Earl 2,
+    Turtles in Time, Contra III, Zombies Ate My Neighbors, Wild Guns, Joe & Mac, Pocky & Rocky and Power Rangers. These also
     split into two screens.
   - 2 players only: **Super Bomberman: Co-op** and **Donkey Kong Country 1, 2 and 3: Team**, where you play one Kong each and
     Select tags your partner in.
@@ -98,7 +100,10 @@ Drop the file into `games/`, or any folder inside it. A ROM needs at least one *
   SNES: Super Mario All-Stars + World, Super R-Type, Super Empire Strikes Back,
   Super Ninja Boy, Final Fight Guy, Gradius III, Zelda: A Link to the Past, Mortal Kombat 3, NBA Jam, Paperboy 2,
   Donkey Kong Country 1-3, Earthworm Jim 1-2, Street Fighter II, Super Bomberman, We're Back!, Buster Busts Loose,
-  Tiny Toon Wacky Sports, Super Mario Kart.
+  Tiny Toon Wacky Sports, Super Mario Kart, Bust-A-Move, Contra III, F-Zero, Joe & Mac, Kirby Super Star, The Lion King, Mega Man X,
+  Mighty Morphin Power Rangers: The Movie, Pocky & Rocky, Rock n' Roll Racing, Super Bomberman 2, Super Buster Bros.,
+  Super Castlevania IV, Super Off Road, Super Punch-Out!!, Teenage Mutant Ninja Turtles IV, Tetris Attack, Uniracers, Wild Guns,
+  Zombies Ate My Neighbors.
   Genesis: Sonic the Hedgehog 1-3, Sonic 3D Blast, Sonic Spinball, Golden Axe 1-3, Altered Beast, Arcade Classics,
   ACME All-Stars, Aladdin, Castle of Illusion, Dashin' Desperadoes, Dynamite Headdy, Gunstar Heroes, Mean Bean Machine, Mega Bomberman,
   Micro Machines 2, Ristar, Rocket Knight Adventures, Snow Bros, Sonic & Knuckles, Streets of Rage 2, Sunset Riders, Super Smash TV,

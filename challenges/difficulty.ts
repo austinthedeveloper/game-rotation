@@ -19,7 +19,11 @@ const EASY = `
   snowbros-1 snowbros-1-team snowbros-5 snowbros-5-team gunstar-forest-team megabomb-2-grass megabomb-3-grass megabomb-4-grass
   micro2-2-coaster micro2-3-coaster micro2-4-coaster dashin-city meanbean-arms meanbean-versus
   smashtv-arena-team acme-soccer acme-basketball acme-soccer-versus acme-basketball-versus sonick-mushroom worldillusion-forest worldillusion-forest-team castle-forest ristar-1-1 toejam2-funky-forest-team toejam2-homey-street-team toejam2-snowy-street-team toejam2-lower-funkytown-team aladdin-agrabah aladdin-desert headdy-2-1 rocketknight-village
-  acme-soccer-doubles acme-basketball-doubles`;
+  acme-soccer-doubles acme-basketball-doubles
+  tmnt4-big-apple tmnt4-big-apple-team tmnt4-alleycat-team tmnt4-sewer-team zombies-panic zombies-panic-team zombies-aisle-team
+  busters-1 megamanx-highway rangers-street rangers-street-team rangers-market-team joemac-meadow joemac-meadow-team punchout-gabby tetrisattack-endless tetrisattack-trial
+  bustamove-1 bustamove-versus kirbystar-breeze kirbystar-gourmet bomberman2-2-1 bomberman2-3-1 bomberman2-4-1 lionking-pridelands
+  uniracers-dragster uniracers-dragster-versus fzero-mute-city offroad-fandango rocknroll-chem`;
 const MEDIUM = `
   sonic1-marble sonic1-spring-yard sonic1-star-light sonic2-chemical-plant sonic2-aquatic-ruin sonic2-casino-night sonic2-oil-ocean
   sonic3-hydrocity sonic3-marble-garden sonic3-carnival-night sonic3-launch-base sonic3d-diamond-dust sonic3d-volcano-valley sonic3d-gene-gadget
@@ -27,7 +31,7 @@ const MEDIUM = `
   spinball-lava-powerhouse spinball-machine classics-centipede classics-missiles-steady
   goldenaxe1-forest goldenaxe1-hillside goldenaxe1-stage-3 goldenaxe1-forest-team goldenaxe1-hillside-team goldenaxe1-stage-3-team
   goldenaxe1-stage-5-team goldenaxe2-village goldenaxe2-cave goldenaxe2-ruins goldenaxe2-village-team goldenaxe2-cave-team
-  goldenaxe2-ruins-team goldenaxe2-gate-team goldenaxe3-wasteland goldenaxe3-wasteland-team  beast-graveyard beast-graveyard-team beast-swamp beast-swamp-team beast-palace-team beast-city-team
+  goldenaxe2-ruins-team goldenaxe2-gate-team goldenaxe3-wasteland goldenaxe3-wasteland-team  beast-graveyard beast-graveyard-team beast-swamp beast-swamp-team beast-palace-team beast-city-team
   smb1-2-2 smb1-3-1 smb1-4-1 smb1-5-1 smw-sky smw-bridge smw-forest smw-sea smw-logs smw-rhino smw-volcano
   rtype-launch gradius-launch empire-speeder empire-speeder-3d ninjaboy-brawl
   finalfight-slums finalfight-hideout finalfight-subway zelda-house zelda-sanctuary
@@ -46,7 +50,14 @@ const MEDIUM = `
   gunstar-forest gunstar-mine gunstar-mine-team gunstar-airship-team gunstar-fortress-team sunset-train sunset-train-team sunset-cliffs-team
   snowbros-11 snowbros-11-team snowbros-15 snowbros-21-team megabomb-1-grass megabomb-1-ice megabomb-2-ice megabomb-3-ice megabomb-4-ice megabomb-2-mine megabomb-3-mine megabomb-4-mine
   micro2-2-treehouse micro2-3-treehouse micro2-4-treehouse micro2-2-garage micro2-3-garage micro2-4-garage dashin-desert dashin-jungle dashin-ruins meanbean-frankly meanbean-coconuts
-  smashtv-arena sonick-flying-battery sonick-sandopolis sonick-lava-reef sonick-sky-sanctuary vectorman-terraport vectorman-tidal-surge vectorman-absolute-zero vectorman-arctic-ridge vectorman-bamboo-mill worldillusion-sky worldillusion-sky-team worldillusion-sea worldillusion-sea-team worldillusion-library worldillusion-library-team worldillusion-garden worldillusion-garden-team castle-deep-forest castle-webs castle-toyland castle-toyland-2 ristar-1-2 ristar-2-1 ristar-3-1 toejam2-slammin-slopes-team toejam2-pesky-place-team aladdin-rooftops aladdin-dungeon aladdin-cave headdy-2-2 headdy-3-1 rocketknight-woods rocketknight-castle rocketknight-cavern`;
+  smashtv-arena sonick-flying-battery sonick-sandopolis sonick-lava-reef sonick-sky-sanctuary vectorman-terraport vectorman-tidal-surge vectorman-absolute-zero vectorman-arctic-ridge vectorman-bamboo-mill worldillusion-sky worldillusion-sky-team worldillusion-sea worldillusion-sea-team worldillusion-library worldillusion-library-team worldillusion-garden worldillusion-garden-team castle-deep-forest castle-webs castle-toyland castle-toyland-2 ristar-1-2 ristar-2-1 ristar-3-1 toejam2-slammin-slopes-team toejam2-pesky-place-team aladdin-rooftops aladdin-dungeon aladdin-cave headdy-2-2 headdy-3-1 rocketknight-woods rocketknight-castle rocketknight-cavern
+  tmnt4-alleycat tmnt4-sewer tmnt4-neon tmnt4-dinosaur tmnt4-dinosaur-team tmnt4-pirates-team tmnt4-train-team contra3-city-team contra3-highway-team
+  castlevania4-1-1 castlevania4-2-1 castlevania4-6-1 zombies-aisle zombies-hedgemaze zombies-hedgemaze-team zombies-pyramid zombies-pyramid-team zombies-toddler-team zombies-mall zombies-mall-team zombies-ants-team
+  wildguns-carson wildguns-carson-team wildguns-saloon-team wildguns-desert-team wildguns-canyon-team wildguns-depot-team busters-5 busters-9 busters-panic
+  megamanx-penguin megamanx-octopus megamanx-armadillo megamanx-eagle rangers-market rangers-harbour rangers-snow rangers-snow-team
+  joemac-forest joemac-forest-team joemac-ice joemac-ice-team joemac-bones joemac-bones-team joemac-volcano-team joemac-belly-team pocky-shrine pocky-shrine-team
+  punchout-bear punchout-piston bustamove-computer bomberman2-1-1 bomberman2-1-3 bomberman2-1-5 bomberman2-2-3 bomberman2-2-5 bomberman2-3-3 bomberman2-3-5 bomberman2-4-3 bomberman2-4-5
+  lionking-king lionking-hakuna uniracers-switcher uniracers-switcher-versus uniracers-wario uniracers-wario-versus fzero-big-blue fzero-death-wind fzero-sand-ocean`;
 const HARD = `
   sonic1-labyrinth sonic1-scrap-brain sonic2-hill-top sonic2-mystic-cave spinball-showdown classics-missiles-fast
   goldenaxe1-stage-4 goldenaxe1-stage-5 goldenaxe1-death-adder goldenaxe2-lava goldenaxe2-gate goldenaxe2-castle
@@ -57,7 +68,12 @@ const HARD = `
   dkc1-reptile dkc1-snow dkc2-topsail dkc2-lava dkc3-factory ewj1-lights ewj1-tubes ewj1-intestinal ewj1-heck ewj2-meat
   kart-bowser-1 kart-rainbow bomberman-4-1 buster-space
   sor2-ship sor2-beach sor2-factory tmnthh-ghost-ship tmnthh-garden tmnthh-dojo gunstar-airship gunstar-fortress sunset-cliffs snowbros-8 snowbros-31 snowbros-31-team meanbean-ffuzzy meanbean-scratch
-  sonick-death-egg vectorman-death-alley vectorman-hydroponic-lab castle-toy-soldiers ristar-4-1 ristar-5-1 aladdin-escape rocketknight-canyon rocketknight-keep`;
+  sonick-death-egg vectorman-death-alley vectorman-hydroponic-lab castle-toy-soldiers ristar-4-1 ristar-5-1 aladdin-escape rocketknight-canyon rocketknight-keep
+  tmnt4-technodrome tmnt4-pirates tmnt4-train tmnt4-starbase contra3-city contra3-factory contra3-highway contra3-lair contra3-factory-team contra3-lair-team
+  castlevania4-3-1 castlevania4-3-2 castlevania4-4-3 castlevania4-7-1 castlevania4-9-1 zombies-toddler zombies-ants
+  wildguns-saloon wildguns-desert wildguns-canyon wildguns-depot wildguns-armory wildguns-mine wildguns-armory-team wildguns-mine-team busters-14 busters-20
+  megamanx-chameleon megamanx-mammoth megamanx-kuwanger joemac-volcano joemac-belly punchout-bull punchout-dragon punchout-sandman punchout-clown punchout-macho
+  lionking-graveyard lionking-exile fzero-silence fzero-white-land`;
 
 export const difficulty: Record<string, Difficulty> = Object.fromEntries(
   [EASY, MEDIUM, HARD].flatMap((ids, i) => ids.trim().split(/\s+/).map((id) => [id, (i + 1) as Difficulty])),

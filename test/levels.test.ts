@@ -9,9 +9,9 @@ test('built-in challenges are well formed', () => {
   assert.equal(new Set(challenges.map((c) => c.id)).size, challenges.length);
   for (const c of challenges) {
     assert.match(c.rom, /^[0-9a-f]{40}$/);
-    assert.ok(c.title && c.group && c.goal && (c.seats ?? [c]).every((s) => s.damage || s.finish || s.explore || s.outlast || s.race || [s.score].flat().every((spec) => spec?.addr)), c.id);
+    assert.ok(c.title && c.group && c.goal && (c.seats ?? [c]).every((s) => s.win || s.damage || s.finish || s.explore || s.outlast || s.race || [s.score].flat().every((spec) => spec?.addr)), c.id);
     assert.ok([1, 2, 3].includes(c.difficulty), `${c.id} has a difficulty`);
-    assert.ok(c.lives || c.dead || c.seats || ['NBA Jam', 'Tiny Toon Wacky Sports', 'ACME All-Stars'].includes(c.group), `${c.id} can detect a death`); // nobody dies in sports, races or a walk
+    assert.ok(c.lives || c.dead || c.seats || ['NBA Jam', 'Tiny Toon Wacky Sports', 'ACME All-Stars', 'Uniracers', 'Uniracers: Race', 'Kirby Super Star'].includes(c.group), `${c.id} can detect a death`); // nobody dies in sports, races or a walk
     for (const s of c.setup) parseScript(typeof s === 'string' ? s : s.input);
   }
 });

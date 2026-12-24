@@ -14,25 +14,14 @@ What makes a good fit:
 
 **Players** is how many can play at the same time. **Kids** marks the gentle ones.
 
-## Try these first
-
-| Game | System | Players | Why |
-| --- | --- | --- | --- |
-| Teenage Mutant Ninja Turtles IV: Turtles in Time | SNES | 2 | The beat 'em up everyone remembers. Has a score |
-| Super Bomberman 2 | SNES | 4 | Four people in one arena, and we already know how the first one works |
-| Kirby Super Star | SNES | 2 | Short mini-games, including a quick-draw duel. **Kids** |
-
 ## Racing to the end
 
 Clear left-to-right levels that suit the new race rounds.
 
 | Game | System | Players | Notes |
 | --- | --- | --- | --- |
-| Super Mario World 2: Yoshi's Island | SNES | 1 | **Kids**. Uses an extra chip, so test it early |
-| Mega Man X | SNES | 1 | Dashing through the intro stage |
+| Super Mario World 2: Yoshi's Island | SNES | 1 | **Kids**. Tried: the emulator only shows a black screen |
 | Aladdin | SNES | 1 | A different game from the Genesis one we have. **Kids** |
-| The Lion King | Both | 1 | The first level is friendly, the second is famously not |
-| Uniracers | SNES | 2 | Pure speed, built around races |
 
 ## Beat 'em ups
 
@@ -43,7 +32,6 @@ Clear left-to-right levels that suit the new race rounds.
 | Batman Returns | SNES | 1 | Heavy, satisfying hits |
 | The Death and Return of Superman | SNES | 1 | |
 | X-Men 2: Clone Wars | Genesis | 2 | |
-| Mighty Morphin Power Rangers: The Movie | SNES | 2 | **Kids** |
 | Battletoads & Double Dragon | Both | 2 | Hard, but funny in short rounds |
 
 ## Everyone on one screen
@@ -59,8 +47,6 @@ Clear left-to-right levels that suit the new race rounds.
 | WWF Royal Rumble | Both | 2 or more | |
 | General Chaos | Genesis | 2 or more | Silly squad battles |
 | Kirby's Avalanche | SNES | 2 | The same idea with Kirby. **Kids** |
-| Tetris Attack | SNES | 2 | The best puzzle duel of the era. **Kids** |
-| Bust-A-Move | SNES | 2 | Aim and pop bubbles. **Kids** |
 
 ## Fighting
 
@@ -76,11 +62,8 @@ Clear left-to-right levels that suit the new race rounds.
 
 | Game | System | Players | Notes |
 | --- | --- | --- | --- |
-| Contra III: The Alien Wars | SNES | 2 | Hard, so short rounds help |
 | Contra: Hard Corps | Genesis | 2 | |
 | Sunset Riders | SNES | 2 | Has a score each. Cowboys, very easy to grasp |
-| Wild Guns | SNES | 2 | A shooting gallery, with a score |
-| Zombies Ate My Neighbors | Both | 2 | Rescuing neighbors pays points |
 | Thunder Force IV (Lightening Force) | Genesis | 1 | |
 | M.U.S.H.A. | Genesis | 1 | |
 
@@ -88,8 +71,6 @@ Clear left-to-right levels that suit the new race rounds.
 
 | Game | System | Players | Notes |
 | --- | --- | --- | --- |
-| F-Zero | SNES | 1 | Distance could score like it does in Super Mario Kart |
-| Rock n' Roll Racing | Both | 2 | |
 | Road Rash II | Genesis | 2 | Punching other riders |
 | Top Gear 2 | Both | 2 | |
 
@@ -100,7 +81,6 @@ Clear left-to-right levels that suit the new race rounds.
 | Super Smash T.V. | SNES | 2 | Prizes everywhere, always scoring |
 | The Lost Vikings | Both | 1 | A puzzle, so probably too slow |
 | Kirby's Dream Course | SNES | 2 | Golf. Needs long rounds, but **Kids** like it |
-| Pocky & Rocky | SNES | 2 | |
 
 ## Probably not
 
