@@ -5,6 +5,7 @@ import { Library } from './server/library.js';
 import { ROOT, coreFolder, coreVersion, readFirmware } from './server/cores.js';
 import { readGame } from './server/games.js';
 import { checkSetup } from './server/setup.js';
+import { Phones } from './server/phones.js';
 import { SYSTEMS } from './public/js/systems.js';
 
 const PORT = Number(process.env.PORT) || 4646;
@@ -14,6 +15,8 @@ const TYPES = {
   '.wasm': 'application/wasm', '.svg': 'image/svg+xml',
 };
 const library = new Library();
+const phones = new Phones(Number(process.env.PHONE_PORT) || PORT + 1);
+const LOCAL = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 const send = (res, status, body, type = 'application/json') => {
   const data = type === 'application/json' ? JSON.stringify(body) : body;
@@ -41,7 +44,7 @@ async function readBody(req, limit = 4 * 1024 * 1024) {
 
 async function handle(req, res) {
   // Local-only server: refuse other hosts (DNS rebinding) and cross-site writes.
-  if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host ?? '')) return send(res, 403, { error: 'Forbidden' });
+  if (!LOCAL.test(req.headers.host ?? '')) return send(res, 403, { error: 'Forbidden' });
   if (req.method !== 'GET' && req.headers.origin !== `http://${req.headers.host}`) return send(res, 403, { error: 'Forbidden' });
 
   const url = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -49,7 +52,8 @@ async function handle(req, res) {
 
   if (req.method === 'GET') {
     if (url === '/api/library') return send(res, 200, library.list());
-    if (url === '/api/setup') return send(res, 200, checkSetup(library));
+    if (url === '/api/setup') return send(res, 200, checkSetup(library, phones.info()));
+    if (url === '/api/phones') return send(res, 200, phones.info());
     if (url === '/api/firmware') {
       return send(res, 200, Object.fromEntries(Object.entries(readFirmware()).map(([name, bytes]) => [name, bytes.toString('base64')])));
     }
@@ -71,6 +75,10 @@ async function handle(req, res) {
     const { state, ...challenge } = JSON.parse(await readBody(req));
     return send(res, 201, library.saveCustom(challenge, Buffer.from(state ?? '', 'base64')));
   }
+  if (req.method === 'POST' && url === '/api/phones') {
+    if (JSON.parse(await readBody(req)).on) await phones.open(); else phones.close();
+    return send(res, 200, phones.info());
+  }
   if (req.method === 'DELETE' && url.startsWith('/api/custom/')) {
     library.deleteCustom(url.slice('/api/custom/'.length));
     return send(res, 200, { ok: true });
@@ -78,9 +86,15 @@ async function handle(req, res) {
   send(res, 405, { error: 'Method not allowed' });
 }
 
-http.createServer((req, res) => {
+const server = http.createServer((req, res) => {
   handle(req, res).catch((e) => { if (!res.headersSent) send(res, 400, { error: e.message }); });
-}).listen(PORT, '127.0.0.1', () => {
+});
+server.on('upgrade', (req, socket) => {
+  const { host = '', origin } = req.headers;
+  if (req.url === '/phones' && LOCAL.test(host) && origin === `http://${host}`) phones.attach(req, socket);
+  else socket.destroy();
+});
+server.listen(PORT, '127.0.0.1', () => {
   const { roms, challenges } = library.list();
   console.log(`Game Rotation: http://localhost:${PORT}`);
   console.log(`${roms.length} ROMs, ${challenges.length} challenges, ${challenges.filter((c) => !c.ready && !c.missing).length} still being prepared`);

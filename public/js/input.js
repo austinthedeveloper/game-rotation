@@ -1,5 +1,6 @@
 // Gamepads and keyboard, exposed as button bitmasks with SNES names.
 import { BIT } from './emulator.js';
+import { readPhones } from './phones.js';
 
 // Standard-mapping gamepad button index -> SNES button, matched by physical position.
 const PAD = [
@@ -36,13 +37,13 @@ function readPad(pad) {
 
 /** Every connected device: Map of device id -> current button mask. */
 export function readDevices() {
-  const devices = new Map([['keyboard', keyboard]]);
+  const devices = new Map([['keyboard', keyboard], ...readPhones()]);
   for (const pad of navigator.getGamepads()) if (pad?.connected) devices.set(`pad${pad.index}`, readPad(pad));
   return devices;
 }
 
 export function deviceName(id) {
-  return id === 'keyboard' ? 'Keyboard' : `Controller ${Number(id.slice(3)) + 1}`;
+  return id === 'keyboard' ? 'Keyboard' : id.startsWith('phone') ? `Phone ${id.slice(5)}` : `Controller ${Number(id.slice(3)) + 1}`;
 }
 
 const WAYS = BIT.up | BIT.down | BIT.left | BIT.right;

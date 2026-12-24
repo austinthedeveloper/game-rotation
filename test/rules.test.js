@@ -16,6 +16,9 @@ import { categoriesOf } from '../challenges/categories.js';
 import { Library } from '../server/library.js';
 import { readGame } from '../server/games.js';
 import { checkChips, checkEmulators, checkGames, checkLevels, checkNode, checkSupported } from '../server/setup.js';
+import { Phones, addresses } from '../server/phones.js';
+import { decode, encode } from '../server/socket.js';
+import { qr } from '../public/js/qr.js';
 import { volume } from '../challenges/volume.js';
 
 test('rotation never plays the same game twice in a row and spreads games evenly', () => {
@@ -378,4 +381,79 @@ test('the sticker book remembers, and survives nonsense in storage', () => {
   assert.equal(new StickerBook(storage).counts.photo, 2);
   assert.equal(new StickerBook(storage).found, 1);
   assert.equal(new Set(STICKERS.map((s) => s.id)).size, STICKERS.length);
+});
+test('QR codes read back as what went in', () => {
+  // a separate little reader, from the standard: unmask, walk the zigzag, check the correction bytes, unpack
+  const text = 'http://192.168.100.200:4647/#ABCD';
+  const grid = qr(text);
+  const size = grid.length;
+  assert.equal(size, 29); // version 3
+  const fixed = (r, c) => (r < 9 && (c < 9 || c >= size - 8)) || (r >= size - 8 && c < 9) || r === 6 || c === 6
+    || (Math.abs(r - 22) < 3 && Math.abs(c - 22) < 3);
+  let bits = '';
+  for (let pair = 0; pair < 14; pair++) {
+    const right = size - 1 - pair * 2 - (pair > 10 ? 1 : 0);
+    for (let i = 0; i < size; i++) {
+      const r = pair % 2 ? i : size - 1 - i;
+      for (const c of [right, right - 1]) if (!fixed(r, c)) bits += Number(grid[r][c] !== ((r + c) % 2 === 0));
+    }
+  }
+  const bytes = bits.match(/.{8}/g).map((b) => parseInt(b, 2)).slice(0, 70);
+  const times = (a, b) => { let p = 0; for (; b; b >>= 1) { if (b & 1) p ^= a; a = (a << 1) ^ (a > 127 ? 0x11d : 0); } return p; };
+  for (let i = 0, root = 1; i < 15; i++, root = times(root, 2)) assert.equal(bytes.reduce((sum, b) => times(sum, root) ^ b, 0), 0);
+  const nibbles = bytes.map((b) => b.toString(16).padStart(2, '0')).join('');
+  assert.equal(nibbles[0], '4');
+  const length = parseInt(nibbles.slice(1, 3), 16);
+  assert.equal(Buffer.from(nibbles.slice(3, 3 + length * 2), 'hex').toString(), text);
+  assert.equal([0, 1, 2, 3, 4, 5, 7, 8].map((c) => Number(grid[8][c])).join(''), '11101111');
+});
+test('socket messages survive being split up, and odd ones are refused', () => {
+  const masked = (text) => { const m = [1, 2, 3, 4]; return Buffer.from([0x81, 0x80 | text.length, ...m, ...[...Buffer.from(text)].map((b, i) => b ^ m[i % 4])]); };
+  const both = Buffer.concat([masked('{"mask":1}'), masked('{"mask":0}')]);
+  for (let cut = 0; cut <= both.length; cut++) {
+    const first = decode(both.subarray(0, cut));
+    const second = decode(Buffer.concat([first.rest, both.subarray(cut)]));
+    assert.deepEqual([...first.messages, ...second.messages].map((m) => m.body.toString()), ['{"mask":1}', '{"mask":0}']);
+  }
+  assert.throws(() => decode(encode('not masked'))); // browsers always mask
+  assert.equal(encode('x'.repeat(200)).readUInt16BE(2), 200);
+});
+test('phones need the code, keep their number, and reach only the gamepad page', async () => {
+  const phones = new Phones(0);
+  await phones.open();
+  const { port } = phones.server.address();
+  const base = `127.0.0.1:${port}`;
+  const seen = [];
+  phones.hosts.push({ send: (m) => seen.push(m) });
+  const until = async (check) => { for (let i = 0; i < 200 && !check(); i++) await new Promise((r) => setTimeout(r, 10)); assert.ok(check()); };
+  const join = (code, id) => {
+    const socket = new WebSocket(`ws://${base}/play?code=${code}&id=${id}`, { headers: { Origin: `http://${base}` } });
+    const got = [];
+    socket.onmessage = (e) => got.push(JSON.parse(e.data));
+    return { socket, got };
+  };
+  try {
+    assert.equal((await fetch(`http://${base}/`)).status, 200);
+    for (const page of ['/api/library', '/index.html', '/js/game.js', '/..%2fserver.js']) assert.equal((await fetch(`http://${base}${page}`)).status, 404);
+    const wrong = join('AAAA', 'somebody-else');
+    await until(() => wrong.got.some((m) => m.sorry === 'code'));
+    assert.equal(phones.phones.size, 0);
+    const a = join(phones.code, 'first-phone');
+    await until(() => seen.some((m) => m.phone === 1 && m.fresh));
+    a.socket.send('{"mask":9}');
+    await until(() => seen.some((m) => m.phone === 1 && m.mask === 9));
+    a.socket.close();
+    await until(() => seen.some((m) => m.gone === 1));
+    const b = join(phones.code, 'other-phone');
+    await until(() => seen.some((m) => m.phone === 2));
+    seen.length = 0;
+    const again = join(phones.code, 'first-phone');
+    await until(() => seen.some((m) => m.phone === 1 && m.fresh));
+    b.socket.close();
+    again.socket.close();
+  } finally { phones.close(); }
+});
+test('the home network comes first', () => {
+  const at = (address, internal = false) => [{ family: 'IPv4', address, internal }];
+  assert.deepEqual(addresses({ a: at('10.1.2.3'), b: at('127.0.0.1', true), c: at('192.168.1.5'), d: at('169.254.1.1') }), ['192.168.1.5', '10.1.2.3']);
 });

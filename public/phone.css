@@ -1,0 +1,42 @@
+/* The gamepad on a phone. --c is the player's colour, and fills the whole screen. */
+:root { --ink: #16141f; --text: #f3f0fa; --c: #3a3550; --on: var(--text); --display: "Bahnschrift", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body { background: var(--c); color: var(--on); font: 17px/1.4 system-ui, sans-serif; }
+body.joined { --on: var(--ink); }
+#pad, #pad * { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#pad { position: fixed; inset: 0; display: grid; gap: 8px; grid-template: auto 1fr auto auto / 1fr 1fr; grid-template-areas: "top top" "who who" "arrows face" "low low";
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+.edge { grid-area: top; display: flex; justify-content: space-between; align-items: center; }
+.edge.low { grid-area: low; justify-content: center; gap: 20px; }
+.edge small { min-width: 5ch; text-align: center; font-variant-numeric: tabular-nums; }
+button { font: 700 20px/1 var(--display); min-width: 96px; min-height: 52px; border: 0; border-radius: 12px; background: var(--ink); color: var(--text); }
+.edge:first-child button { min-width: 34vw; }
+#who { grid-area: who; display: grid; place-content: center; justify-items: center; text-align: center; min-width: 0; }
+#player { font: 700 min(42vw, 30vh)/.9 var(--display); }
+#player:empty { display: none; }
+#hint { font-size: 20px; max-width: 22ch; }
+
+/* one touch area each: slide between buttons, or press between two for both */
+.cluster { --size: min(44vw, 46vh, 300px); width: var(--size); height: var(--size); position: relative; place-self: center; }
+#arrows { grid-area: arrows; } #face { grid-area: face; }
+.cluster b { position: absolute; width: 36%; height: 36%; display: grid; place-content: center; background: var(--ink); color: var(--text); font: 700 min(9vw, 38px)/1 var(--display); pointer-events: none; }
+.cluster .up { left: 32%; top: 0; } .cluster .down { left: 32%; bottom: 0; } .cluster .left { left: 0; top: 32%; } .cluster .right { right: 0; top: 32%; }
+#face b { border-radius: 50%; }
+#arrows i { position: absolute; inset: 32%; background: var(--ink); }
+#arrows b { border-radius: 10px; }
+.held, .cluster .held { background: var(--text); color: var(--ink); }
+
+#ask { height: 100%; display: grid; place-content: center; gap: 14px; padding: 24px; text-align: center; }
+#ask h1 { font: 700 34px/1.1 var(--display); margin: 0; }
+#ask input { font: 700 44px/1 var(--display); letter-spacing: .2em; text-align: center; text-transform: uppercase; width: 100%; padding: 12px; border: 0; border-radius: 12px; background: var(--ink); color: var(--text); }
+
+@media (orientation: landscape) {
+  #pad { grid-template: auto 1fr auto / auto 1fr auto; grid-template-areas: "top top top" "arrows who face" "low low low"; }
+  .cluster { --size: min(36vw, 64vh, 320px); }
+  .cluster b { font-size: min(5vw, 38px); }
+  #player { font-size: min(20vw, 44vh); }
+  .edge:first-child button { min-width: 24vw; }
+  button { min-height: 44px; }
+}

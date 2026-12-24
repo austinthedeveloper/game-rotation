@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Controller - Game Rotation</title>
+<link rel="stylesheet" href="/phone.css">
+</head>
+<body>
+<main id="pad" hidden>
+  <div class="edge">
+    <button data-keys="l">L</button>
+    <button data-keys="r">R</button>
+  </div>
+  <div id="who"><strong id="player"></strong><span id="hint"></span></div>
+  <div id="arrows" class="cluster" role="group" aria-label="Directions"><i></i><b class="up"></b><b class="right"></b><b class="down"></b><b class="left"></b></div>
+  <div id="face" class="cluster" role="group" aria-label="Buttons"><b class="up">X</b><b class="right">A</b><b class="down">B</b><b class="left">Y</b></div>
+  <div class="edge low">
+    <button data-keys="select">Select</button>
+    <small id="delay"></small>
+    <button data-keys="start">Start</button>
+  </div>
+</main>
+<form id="ask" hidden>
+  <h1 id="ask-title">Join the game</h1>
+  <label for="code">The four letters next to the QR code</label>
+  <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+  <button>Join</button>
+</form>
+<script type="module" src="/phone.js"></script>
+</body>
+</html>

@@ -3,6 +3,7 @@ import { BIT } from './emulator.js';
 import { Console } from './console.js';
 import { readDevices, deviceName } from './input.js';
 import { SYSTEMS } from './systems.js';
+import { connectPhones } from './phones.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -95,7 +96,7 @@ function drawControllers() {
   for (const [id, row] of rows) if (!devices.has(id)) { row.node.remove(); rows.delete(id); }
   for (const [id, mask] of devices) {
     const pad = pads.find((p) => `pad${p.index}` === id);
-    if (!rows.has(id)) rows.set(id, tester(id, pad ? pad.id.replace(/\s*\(.*$/, '') : 'Arrows, Z X A S for B A Y X, Q W for L R, Enter for Start, right Shift for Select'));
+    if (!rows.has(id)) rows.set(id, tester(id, pad ? pad.id.replace(/\s*\(.*$/, '') : id.startsWith('phone') ? 'Connected over Wi-Fi' : 'Arrows, Z X A S for B A Y X, Q W for L R, Enter for Start, right Shift for Select'));
     for (const [bit, key] of rows.get(id).keys) key.classList.toggle('on', Boolean(mask & bit));
   }
   const odd = pads.filter((p) => p.mapping !== 'standard').length;
@@ -115,6 +116,7 @@ function drawControllers() {
   else if (performance.now() - heldSince > 1000) location.href = '/';
 }
 
+connectPhones(() => {});
 await checkServer();
 drawControllers();
 setInterval(drawControllers, 30);

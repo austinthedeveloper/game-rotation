@@ -5,6 +5,8 @@ import { Checkpoints } from './checkpoints.js';
 import { STICKERS, StickerBook, matchStickers, roundStickers } from './awards.js';
 import { buildRotation, fits, roundPoints, places, roundsWon, seatPlayers } from './rotation.js';
 import { readDevices, deviceName, Presses } from './input.js';
+import { connectPhones, tellPhones } from './phones.js';
+import { qrImage } from './qr.js';
 import { startAudio, beep } from './audio.js';
 import { steer } from './menu.js';
 import { Console, fetchRom, fetchState, runLoop } from './console.js';
@@ -94,7 +96,7 @@ function drawNote() {
     : building ? `Preparing levels: ${building} to go. You can start with the ones that are ready.`
     : library.challenges.length && library.challenges.every((c) => off.has(c.group)) ? 'Every game is switched off. Switch at least one on to play.'
     : players.length && !ready.length ? 'Nothing ticked matches this difficulty, category and number of players.'
-    : players.some((p) => p.device.startsWith('pad')) && needsClick() ? 'To hear the games, click this page or press a key once.'
+    : players.some((p) => /^(pad|phone)/.test(p.device)) && needsClick() ? 'To hear the games, click this page or press a key once.'
     : players.length ? 'Start begins the match, Select leaves. A controller\'s d-pad moves around this page.'
     : 'Controllers show up after you press a button. On a keyboard, press X to join and Enter to start.';
 }
@@ -113,10 +115,13 @@ function drawLobby() {
     } else if (!p && i === players.length) {
       const add = el('button', { textContent: 'Add computer', id: `seat-${i}` });
       add.onclick = () => { addBot(); drawLobby(); };
-      li.append(add);
+      const phone = el('button', { textContent: 'Use a phone', id: 'seat-phone' });
+      phone.onclick = openPhones;
+      li.append(el('div', { className: 'seat-buttons' }, phone, add));
     }
     return li;
   }));
+  tellPhones((id) => players.findIndex((p) => p.device === id));
   const ready = playable();
   $('start').disabled = !players.length || !ready.length;
   const rounds = Number($('rounds').value);
@@ -198,6 +203,35 @@ function drawMenus() {
   }
   $('test-play').disabled = !$('test-level').value;
 }
+
+// Phones as controllers: a panel with a code to scan. Opening it is what lets phones in at all.
+let address = 0; // which of this computer's addresses the code uses
+async function openPhones() {
+  $('phones').hidden = false;
+  const r = await fetch('/api/phones', { method: 'POST', body: '{"on":true}' });
+  const { error, port, code, addresses } = await r.json();
+  const at = addresses?.[address % addresses.length];
+  $('qr').innerHTML = at ? qrImage(`http://${at}:${port}/#${code}`) : '';
+  $('phone-link').textContent = at ? `${at}:${port}` : '';
+  $('phone-code').textContent = code ?? '';
+  $('phone-note').textContent = error ?? (at ? 'If Windows asks about the firewall, allow it. If the page won\'t open, see Setup.' : 'This computer isn\'t on a network.');
+  $('phones-other').hidden = !(addresses?.length > 1);
+  $('phones-done').focus();
+}
+$('phones-done').onclick = async () => {
+  $('phones').hidden = true;
+  $('start').focus();
+  const { connected } = await (await fetch('/api/phones')).json();
+  if (!connected) fetch('/api/phones', { method: 'POST', body: '{"on":false}' }); // nobody came, so shut the door again
+};
+$('phones-other').onclick = () => { address++; openPhones(); };
+connectPhones((id, here) => {
+  // scanning the code is asking to play, so take a seat straight away
+  if (here && lobbyOpen && players.length < MAX_PLAYERS && !players.some((p) => p.device === id)) players.push({ device: id });
+  if (here) $('phone-note').textContent = `${deviceName(id)} is connected.`;
+  if (lobbyOpen) drawLobby();
+  else tellPhones((device) => players.findIndex((p) => p.device === device));
+});
 
 async function refreshLibrary() {
   try {
@@ -543,7 +577,11 @@ function runRound(challenge, state, seconds) {
       try {
         const devices = readDevices();
         const missing = players.findIndex((p) => !isBot(p) && !devices.has(p.device));
-        if (missing >= 0) return pause(`Player ${missing + 1} unplugged`, 'Reconnect the controller, press a button on it, then resume.');
+        if (missing >= 0) {
+          const phone = players[missing].device.startsWith('phone');
+          return pause(`Player ${missing + 1} ${phone ? 'lost connection' : 'unplugged'}`,
+            phone ? 'Wake the phone and go back to its controller page, then resume.' : 'Reconnect the controller, press a button on it, then resume.');
+        }
         for (const p of players) {
           if (isBot(p)) continue;
           p.held = heldBy(p, devices);

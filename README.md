@@ -26,6 +26,8 @@ your games, the chip data, the browser and your controllers, and says how to fix
   go to the next choice, and the top or left button goes back.
 - To pause, hold **Select** and press **Start**, or press **Escape**.
 - Keyboard: arrows, `Z X A S` = B A Y X, `Q W` = L R, `Enter` = Start.
+- No controller handy? Choose **Use a phone** in an empty seat and scan the code. The phone turns your player color and becomes a
+  gamepad, with nothing to install. It has to be on the same Wi-Fi. Slide a thumb between buttons, or press between two for both.
 - Any controller works for every game. In Genesis games, Y, B and A are the Genesis A, B and C, moved around where that keeps
   jump on B and attack on Y.
 - Try it with computer players: press **Add computer** in the lobby, or open http://localhost:4646/?bots=3
@@ -47,7 +49,7 @@ your games, the chip data, the browser and your controllers, and says how to fix
   A game can be in several: the list is `challenges/categories.js`.
 - To try one level over and over, open **Test one level** at the bottom of the lobby. A link can pick it for you:
   http://localhost:4646/?level=beast-swamp. Level names for the link are the `id`s in `challenges/games/`.
-- `npm start` on another port: set the `PORT` environment variable.
+- `npm start` on another port: set the `PORT` environment variable. Phones use the next port up, or `PHONE_PORT`.
 
 ## Races
 
@@ -60,6 +62,11 @@ Pick **Race to the end** under Category to play only these, or untick them to le
 Rounds and matches hand out stickers, for things like a photo finish, a comeback or the most button presses. The **Sticker book** in the
 lobby shows them all. It's one book for everyone who plays in that browser, and computer players don't fill it. Testing one level
 doesn't earn any. The list and the rules are in `public/js/awards.js`.
+
+## What's open to your network
+
+Nothing, until someone chooses **Use a phone**. Then a second server starts that has only the gamepad page, and needs the four-letter
+code to connect. It stops with the game, or on **Done** if no phone is connected. Your games and settings can only be reached from this computer.
 
 ## Scoring
 
@@ -98,6 +105,7 @@ covered in Earthworm Jim. The Sonic games pay for new ground on top of score and
 | Built-in challenges, their difficulty, categories and loudness | `challenges/` |
 | Rotation and points rules | `public/js/rotation.js` |
 | Stickers, and where racers restart | `public/js/awards.js`, `public/js/checkpoints.js` |
+| Phones as controllers: what they connect to, their page, and the game's side | `server/phones.js`, `public/js/phone.js`, `public/js/phones.js` |
 | Match flow and lobby | `public/js/game.js` |
 | Working the menus with a controller | `public/js/menu.js` |
 | Local server, start-state builder | `server.js`, `server/` |

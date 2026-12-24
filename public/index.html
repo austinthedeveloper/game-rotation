@@ -14,6 +14,16 @@
     <p>Same level, same clock, highest score wins. Then the game changes.</p>
   </header>
   <ol id="slots" class="slots"></ol>
+  <section id="phones" class="phones" aria-label="Use a phone" hidden>
+    <div id="qr"></div>
+    <div>
+      <h2>Use a phone as a controller</h2>
+      <p>Scan this with the phone's camera. It has to be on the same Wi-Fi as this computer.</p>
+      <p>Or open <strong id="phone-link"></strong> and enter <strong id="phone-code"></strong></p>
+      <p id="phone-note" class="note" role="status"></p>
+      <div class="tools"><button id="phones-done">Done</button><button id="phones-other">Try another address</button></div>
+    </div>
+  </section>
   <section class="setup">
     <label>Rounds
       <select id="rounds"><option>3</option><option selected>6</option><option>10</option><option>15</option></select></label>

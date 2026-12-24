@@ -115,7 +115,22 @@ export function checkLevels(challenges) {
   };
 }
 
-export function checkSetup(library) {
+export function checkPhones({ on, port, code, addresses, connected }) {
+  return {
+    id: 'phones', title: 'Phones as controllers', status: on && addresses.length ? 'ok' : 'optional',
+    found: !addresses.length ? 'This computer isn\'t on a network, so phones can\'t reach it'
+      : on ? `On, at ${addresses[0]}:${port} with the code ${code}. ${some(connected, 'phone')} connected` : 'Off. For anyone without a controller',
+    steps: [
+      'In the lobby, choose Use a phone, then scan the code with the phone\'s camera',
+      'The phone has to be on the same Wi-Fi as this computer. Guest networks usually keep devices apart',
+      'If Windows asks whether to let Node.js through the firewall, allow it. Windows marks each network private or public, and it has to be allowed on the kind you use',
+      `If the page never opens, look for Node.js under "Allow an app through Windows Firewall", and check that nothing else blocks port ${port}`,
+      ...(addresses.length > 1 ? [`This computer has several addresses. If one doesn't work, try ${addresses.slice(1).map((a) => `\`http://${a}:${port}\``).join(' or ')}`] : []),
+    ],
+  };
+}
+
+export function checkSetup(library, phones) {
   const { roms, challenges } = library.list();
   const files = !fs.existsSync(FIRMWARE) ? [] : fs.readdirSync(FIRMWARE, { withFileTypes: true })
     .filter((f) => f.isFile() && f.name !== 'README.md' && !f.name.startsWith('.'))
@@ -127,5 +142,6 @@ export function checkSetup(library) {
     ...checkChips({ files, roms, folder: FIRMWARE }),
     checkLevels(challenges),
     checkSupported(roms),
+    checkPhones(phones),
   ];
 }
