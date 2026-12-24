@@ -25,7 +25,9 @@ class Round {
   readonly #fps = party.tables[0].console.emu.fps;
   /** Turns what's held into what the game gets. */
   readonly #pressed: (held: number) => number;
-  readonly #done = Promise.withResolvers<boolean>();
+  // not Promise.withResolvers, which is newer than the browsers Setup accepts
+  #resolve: (completed: boolean) => void = () => {};
+  #reject: (e: Error) => void = () => {};
   #length: number; // in frames
   #frames = 0;
   #finishers = 0;
@@ -41,24 +43,25 @@ class Round {
   }
 
   play() {
+    const done = new Promise<boolean>((resolve, reject) => { this.#resolve = resolve; this.#reject = reject; });
     if (this.#challenge.finish) for (const t of party.tables) t.checkpoints = new Checkpoints(this.#state);
     for (const p of party.players) Object.assign(p, freshRound());
     addEventListener('keydown', this.#onKey);
     this.#stopLoop = runLoop(() => {
       if (this.#paused || this.#frames >= this.#length) return;
       try { this.#step(); } catch (e) {
-        this.#done.reject(e instanceof Error ? e : new Error(messageOf(e))); // first, because #end() resolves
+        this.#reject(e instanceof Error ? e : new Error(messageOf(e))); // first, because #end() resolves
         this.#end(false);
       }
     }, () => this.#draw(), this.#fps);
-    return this.#done.promise;
+    return done;
   }
 
   #end(completed: boolean) {
     this.#stopLoop();
     this.#stopSteering();
     removeEventListener('keydown', this.#onKey);
-    this.#done.resolve(completed);
+    this.#resolve(completed);
   }
 
   /** One frame of every game. */
