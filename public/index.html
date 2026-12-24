@@ -46,9 +46,16 @@
       <summary>Choose games <small id="chosen"></small></summary>
     <p class="note">Untick a game to leave it out of the rotation.</p>
     <div id="show" class="tools" role="group" aria-label="Which games to list">
-      <button data-show="all">All</button><button data-show="in">In the rotation</button><button data-show="out">Left out</button>
+      <button data-show="all">All</button><button data-show="in">In the rotation</button><button data-show="out">Left out</button><button data-show="down">Voted down</button>
     </div>
+    <button id="drop" hidden>Leave all of these out</button>
     <ul id="games"></ul>
+    </details>
+    <details id="leaderboards">
+      <summary>Leaderboards <small id="board-count"></small></summary>
+      <p class="note">The ten best on each level. Every round length has its own board.</p>
+      <div class="tools"><select id="board-level" aria-label="Leaderboard to show"></select></div>
+      <ol id="board" class="top"></ol>
     </details>
     <details id="stickers">
       <summary>Sticker book <small id="found"></small></summary>
@@ -73,6 +80,14 @@
   <div id="screens" class="screens"></div>
   <div id="card" class="card" hidden></div>
 </main>
+<dialog id="namer" aria-labelledby="namer-heading">
+  <form id="namer-form">
+    <h2 id="namer-heading"></h2>
+    <input id="namer-name" maxlength="3" autocomplete="off" spellcheck="false" aria-label="Your initials" aria-describedby="namer-hint">
+    <p id="namer-hint"></p>
+    <div class="actions"><button class="primary">Save</button><button type="button" id="namer-skip">Skip (Select)</button></div>
+  </form>
+</dialog>
 <script type="module" src="/js/game.js"></script>
 </body>
 </html>

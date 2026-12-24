@@ -9,6 +9,8 @@ import { connectPhones, tellPhones } from './phones.js';
 import { qrImage } from './qr.js';
 import { startAudio, beep } from './audio.js';
 import { steer } from './menu.js';
+import { Records, tally, votedDown } from './records.js';
+import { askName } from './namer.js';
 import { Console, fetchRom, fetchState, runLoop } from './console.js';
 
 const $ = (id) => document.getElementById(id);
@@ -28,6 +30,9 @@ let players = []; // { device, total, console, keeper, ... }
 let tables = []; // this round's screens: { console, seats: [{ pad, player, bot }] }, player is null for a computer stand-in
 let lobbyOpen = true;
 const book = new StickerBook(localStorage);
+const records = new Records();
+const names = new Map(); // device -> the initials given on it, until the page is closed
+let naming = false; // someone is entering theirs
 const RACE = 120; // seconds a race can last
 const LAST_CALL = 15; // and how long the others get once someone finishes
 let history = []; // who won each round of this match so far, as lists of player indexes
@@ -44,19 +49,19 @@ const query = new URLSearchParams(location.search);
 const bots = Math.min(MAX_PLAYERS, Number(query.get('bots')) || 0);
 for (let i = 0; i < bots; i++) addBot();
 
-// Games switched off in the lobby. Remembered in this browser until switched back on.
+// Games switched off in the lobby, by name, and single levels, by id. Remembered in this browser until switched back on.
 const OFF_KEY = 'game-rotation:off';
 let off = new Set();
 try { off = new Set(JSON.parse(localStorage.getItem(OFF_KEY)) ?? []); } catch { /* start with everything on */ }
-function setOff(group, isOff) {
-  if (isOff) off.add(group); else off.delete(group);
+function setOff(key, isOff) {
+  if (isOff) off.add(key); else off.delete(key);
   try { localStorage.setItem(OFF_KEY, JSON.stringify([...off])); } catch { /* still applies until reload */ }
 }
 const rightLevel = (c) => $('difficulty').value.includes(c.difficulty ?? 2);
-let show = 'all'; // which games the lobby lists: all, in (ticked) or out (unticked)
+let show = 'all'; // which games the lobby lists: all, in (ticked), out (unticked) or down (more votes against than for)
 let justChanged = new Set(); // stay listed until the list is changed, so a wrong click is easy to undo
 const rightKind = (c) => !$('category').value || c.categories.includes($('category').value);
-const playable = () => library.challenges.filter((c) => c.ready && !off.has(c.group) && rightLevel(c) && rightKind(c) && fits(c, players.length));
+const playable = () => library.challenges.filter((c) => c.ready && !off.has(c.group) && !off.has(c.id) && rightLevel(c) && rightKind(c) && fits(c, players.length));
 
 /** A player's colour and number, the same everywhere they appear. No player means a computer filling a seat. */
 function plate(i) {
@@ -94,7 +99,7 @@ function drawNote() {
   note.textContent = !library.roms.length ? 'No games found yet. Setup, at the bottom of this page, says what to do.'
     : broken.length ? `${broken.length} challenges could not be prepared: ${broken[0].error}. Setup, at the bottom of this page, has more.`
     : building ? `Preparing levels: ${building} to go. You can start with the ones that are ready.`
-    : library.challenges.length && library.challenges.every((c) => off.has(c.group)) ? 'Every game is switched off. Switch at least one on to play.'
+    : library.challenges.length && library.challenges.every((c) => off.has(c.group) || off.has(c.id)) ? 'Every game is switched off. Switch at least one on to play.'
     : players.length && !ready.length ? 'Nothing ticked matches this difficulty, category and number of players.'
     : players.some((p) => /^(pad|phone)/.test(p.device)) && needsClick() ? 'To hear the games, click this page or press a key once.'
     : players.length ? 'Start begins the match, Select leaves. A controller\'s d-pad moves around this page.'
@@ -112,6 +117,10 @@ function drawLobby() {
       const remove = el('button', { textContent: 'Remove', ariaLabel: `Remove computer player ${i + 1}`, id: `seat-${i}` });
       remove.onclick = () => { players = players.filter((o) => o !== p); drawLobby(); };
       li.append(remove);
+    } else if (p) {
+      const name = el('button', { textContent: p.name ? `Name: ${p.name}` : 'Add your name', id: `seat-${i}` });
+      name.onclick = () => nameInLobby(p);
+      li.append(name);
     } else if (!p && i === players.length) {
       const add = el('button', { textContent: 'Add computer', id: `seat-${i}` });
       add.onclick = () => { addBot(); drawLobby(); };
@@ -129,6 +138,7 @@ function drawLobby() {
   $('plan').textContent = games ? `${rounds} rounds, ${playTime(rounds * $('seconds').value)} of play, drawn from ${games} ${games === 1 ? 'game' : 'games'}${ready.some((c) => c.finish) ? '. Races can run longer' : ''}` : '';
   drawNote();
   drawBook();
+  drawBoards();
 
   const groups = new Map();
   for (const c of library.challenges.filter(rightKind)) groups.set(c.group, [...(groups.get(c.group) ?? []), c]);
@@ -136,30 +146,85 @@ function drawLobby() {
     if (list.some((c) => c.missing)) return 'Needs a chip data file: see Setup';
     const now = list.filter((c) => fits(c, players.length));
     if (!now.length) return players.length < 2 ? 'Needs 2 or more players' : `Not for ${players.length} players`;
-    const n = now.filter(rightLevel).length;
+    const n = now.filter((c) => rightLevel(c) && !off.has(c.id)).length;
+    if (!n && now.every((c) => off.has(c.id))) return 'Every level is off';
     return n ? `${n} ${n === 1 ? 'level' : 'levels'}` : 'None at this difficulty';
   };
-  const isOut = ([name]) => off.has(name);
-  const listed = [...groups].filter((g) => show === 'all' || isOut(g) === (show === 'out') || justChanged.has(g[0]));
-  const out = [...groups].filter(isOut).length;
-  const labels = { all: `All (${groups.size})`, in: `In the rotation (${groups.size - out})`, out: `Left out (${out})` };
+  // A row for each game. Single levels get one too once they're left out or voted down.
+  const rows = [...groups].map(([name, list]) => ({ key: name, name, list, small: list[0].categories.join(', ') }));
+  const levels = [...groups.values()].filter((list) => list.length > 1).flat().map((c) => ({ key: c.id, name: `${c.group}: ${c.title}`, list: [c], small: 'One level' }));
+  for (const row of [...rows, ...levels]) { row.votes = tally(records.votes, row.list); row.out = off.has(row.key); }
+  const lists = {
+    all: rows,
+    in: rows.filter((r) => !r.out || justChanged.has(r.key)),
+    out: [...rows, ...levels].filter((r) => r.out || justChanged.has(r.key)),
+    down: [...rows, ...levels].filter((r) => votedDown(records.votes, r.list)).sort((a, b) => a.votes.net - b.votes.net),
+  };
+  const listed = lists[show];
+  const out = rows.filter((r) => r.out).length;
+  const labels = {
+    all: `All (${groups.size})`, in: `In the rotation (${groups.size - out})`,
+    out: `Left out (${[...rows, ...levels].filter((r) => r.out).length})`, down: `Voted down (${lists.down.length})`,
+  };
   for (const button of $('show').children) {
     button.textContent = labels[button.dataset.show];
     button.ariaPressed = button.dataset.show === show;
   }
+  const drop = listed.filter((r) => !r.out);
+  $('drop').hidden = show !== 'down' || !drop.length;
+  $('drop').onclick = () => { for (const r of drop) setOff(r.key, true); drawLobby(); $('show').lastElementChild.focus(); };
   $('chosen').textContent = `${groups.size - out} of ${groups.size} in the rotation`;
   const focused = document.activeElement?.dataset?.group;
-  $('games').replaceChildren(...listed.map(([name, list]) => {
-    const box = el('input', { type: 'checkbox', checked: !off.has(name) });
-    box.dataset.group = name;
-    box.onchange = () => { setOff(name, !box.checked); justChanged.add(name); drawLobby(); };
+  $('games').replaceChildren(...listed.map(({ key, name, list, small, votes }) => {
+    const box = el('input', { type: 'checkbox', checked: !off.has(key) });
+    box.dataset.group = key;
+    box.onchange = () => { setOff(key, !box.checked); justChanged.add(key); drawLobby(); };
+    const says = votes.up || votes.down ? el('span', { className: 'tally', textContent: `👍 ${votes.up} 👎 ${votes.down}`, ariaLabel: `${votes.up} up, ${votes.down} down` }) : '';
     return el('li', { className: box.checked ? '' : 'off' },
-      el('label', {}, box, name, el('small', { textContent: list[0].categories.join(', ') })), el('span', { textContent: box.checked ? count(list) : 'Off' }));
+      el('label', {}, box, name, el('small', { textContent: small })), says, el('span', { textContent: box.checked ? count(list) : 'Off' }));
   }), ...library.roms.filter((r) => !r.challenges && !$('category').value && show === 'all')
     .map((r) => el('li', {}, r.name, el('span', { textContent: 'Needs a challenge' }))));
-  if (!listed.length && groups.size) $('games').append(el('li', {}, el('span', { textContent: show === 'out' ? 'Nothing is left out.' : 'Every game here is left out.' })));
+  if (!listed.length && groups.size) $('games').append(el('li', {}, el('span', { textContent: { out: 'Nothing is left out.', down: 'Nothing has more votes against it than for it. Vote with up and down after a round.' }[show] ?? 'Every game here is left out.' })));
   if (focused) $('games').querySelector(`[data-group="${CSS.escape(focused)}"]`)?.focus();
   if (focusedId?.startsWith('seat-')) ($(focusedId) ?? $('start')).focus(); // the seats were just drawn again
+}
+
+/** What to call a player on a leaderboard. */
+const nameOf = (p) => p.name ?? `P${players.indexOf(p) + 1}`;
+
+async function ask(p, heading) {
+  naming = true;
+  const name = await askName({ device: p.device, heading: [plate(players.indexOf(p)), heading], name: p.name });
+  naming = false;
+  presses.reset();
+  if (name) { p.name = name; names.set(p.device, name); }
+  return name;
+}
+async function nameInLobby(p) {
+  await ask(p, 'What are your initials?');
+  drawLobby();
+}
+
+/** Rows of a leaderboard. `mine` maps an entry's id to the player who just got it. */
+function boardRows(challenge, entries, mine = new Map()) {
+  const place = places(entries.map((e) => e.score));
+  return entries.map((e, i) => {
+    const li = el('li', { className: mine.has(e.id) ? 'mine' : '' }, el('span', { textContent: place[i] }), el('b', { textContent: e.name }), el('span', { textContent: scoreText(challenge, e.score) }));
+    if (mine.has(e.id)) li.style.setProperty('--c', COLORS[mine.get(e.id)]);
+    return li;
+  });
+}
+
+/** The lobby's leaderboards: a menu of the levels that have one, and the one that's chosen. */
+function drawBoards() {
+  const found = library.challenges.flatMap((c) => (c.finish ? [RACE] : [...$('seconds').options].map((o) => Number(o.value)))
+    .filter((s) => records.board(c.id, s).length).map((s) => ({ c, s, key: `${c.id}:${s}` })));
+  $('board-count').textContent = found.length ? `${found.length} ${found.length === 1 ? 'board' : 'boards'}` : 'None yet';
+  $('board-level').parentElement.hidden = !found.length;
+  fillMenu($('board-level'), [...Map.groupBy(found, ({ c }) => c.group)].map(([label, list]) => el('optgroup', { label },
+    ...list.map(({ c, s, key }) => option(key, `${label}: ${c.title}${c.finish ? '' : `, ${s} seconds`}`)))));
+  const at = found.find(({ key }) => key === $('board-level').value);
+  $('board').replaceChildren(...(at ? boardRows(at.c, records.board(at.c.id, at.s)) : [el('li', { textContent: 'Play a round to put the first score up.' })]));
 }
 
 /** Every sticker there is, with the ones still to earn greyed out. */
@@ -237,6 +302,7 @@ async function refreshLibrary() {
   try {
     const r = await fetch('/api/library');
     library = await r.json();
+    await records.load();
     drawMenus();
     drawLobby();
     if (lobbyOpen && library.challenges.some((c) => !c.ready && !c.error && !c.missing)) setTimeout(refreshLibrary, 1000);
@@ -246,7 +312,7 @@ async function refreshLibrary() {
 }
 
 setInterval(() => {
-  if (!lobbyOpen) return;
+  if (!lobbyOpen || naming) return;
   let changed = false;
   const before = players.length;
   const connected = readDevices();
@@ -255,7 +321,7 @@ setInterval(() => {
   for (const [device, mask] of presses.poll()) {
     const joined = players.some((p) => p.device === device);
     if (!joined && mask & JOIN) {
-      if (players.length < MAX_PLAYERS) { players.push({ device }); changed = true; }
+      if (players.length < MAX_PLAYERS) { players.push({ device, name: names.get(device) }); changed = true; }
     } else if (joined && mask & BIT.select) {
       players = players.filter((p) => p.device !== device);
       changed = true;
@@ -270,6 +336,7 @@ setInterval(() => {
   if (changed) drawLobby();
 }, 30);
 $('start').onclick = () => playMatch();
+$('board-level').onchange = drawBoards;
 for (const id of ['rounds', 'seconds', 'difficulty', 'category', 'sound']) $(id).onchange = drawLobby;
 for (const type of ['pointerup', 'keyup']) addEventListener(type, () => { if (lobbyOpen) drawNote(); }, { once: true });
 for (const button of $('show').children) button.onclick = () => { show = button.dataset.show; justChanged = new Set(); drawLobby(); };
@@ -334,12 +401,14 @@ function flash(p, text) {
 }
 
 /** Resolves when any player presses one of `buttons`, the button is clicked, or time runs out. `tick` gets the seconds left. */
-function waitForContinue(button, ms = Infinity, { buttons = CONFIRM | BIT.start, tick } = {}) {
+function waitForContinue(button, ms = Infinity, { buttons = CONFIRM | BIT.start, tick, press } = {}) {
   return new Promise((resolve) => {
     const started = performance.now();
     presses.reset();
     const timer = setInterval(() => {
-      const hit = [...presses.poll()].some(([d, m]) => players.some((p) => p.device === d) && m & buttons);
+      const pressed = [...presses.poll()].filter(([d, m]) => m && players.some((p) => p.device === d));
+      for (const [d, m] of pressed) press?.(players.find((p) => p.device === d), m);
+      const hit = pressed.some(([, m]) => m & buttons);
       tick?.(Math.max(1, Math.ceil((ms - (performance.now() - started)) / 1000)));
       if (hit || performance.now() - started > ms) done();
     }, 30);
@@ -399,13 +468,14 @@ async function playMatch(only) {
       for (const p of players) {
         p.console ??= new Console();
         for (const system of new Set(rotation.map((c) => c.system))) await p.console.prepare(system); // so no round has to wait
-        Object.assign(p, { total: 0, halfway: 0, deaths: 0, presses: 0, stickers: [] });
+        Object.assign(p, { total: 0, halfway: 0, deaths: 0, presses: 0, stickers: [], entries: [] });
       }
       let finished = true;
       for (let i = 0; i < rotation.length && finished; i++) {
         finished = await playRound(rotation[i], i, rotation.length, seconds, rotation[i + 1], only && 'Back to lobby');
         if (i + 1 === Math.floor(rotation.length / 2)) for (const p of players) p.halfway = p.total;
       }
+      if (finished) await nameNewcomers();
       again = finished && !only && await showFinal();
     }
   } catch (e) {
@@ -465,15 +535,16 @@ async function playRound(challenge, index, count, seconds, next, after = next ? 
 
 const BRIEFING = 5000;
 /** What the game is, what pays, which buttons matter and who sits where. */
-async function showBriefing({ group, title, goal, difficulty }, index, count) {
+async function showBriefing({ id, group, title, goal, difficulty, finish }, index, count) {
   const skip = el('button', { textContent: 'Skip (Start)' });
+  const [best] = records.board(id, finish ? RACE : Number($('seconds').value));
   const named = new Set(goal.match(/\b[ABXY]\b/g));
   const detail = el('div', { className: 'brief' });
   if (named.size) detail.append(buttonMap(named));
   if (players.length > 1) detail.append(seatMap());
   showCard(el('p', { textContent: `Round ${index + 1} of ${count}` }), el('h2', { textContent: group }),
     el('h3', {}, title, el('span', { className: 'level', textContent: LEVELS[difficulty ?? 2] })),
-    el('p', { className: 'goal', textContent: goal }), detail, timeBar(BRIEFING), skip);
+    el('p', { className: 'goal', textContent: goal }), ...(best ? [el('p', { textContent: `To beat: ${scoreText({ finish }, best.score)} by ${best.name}` })] : []), detail, timeBar(BRIEFING), skip);
   await waitForContinue(skip, BRIEFING, { buttons: BIT.start }); // not A or B: people mash those
 }
 
@@ -641,7 +712,7 @@ function runRound(challenge, state, seconds) {
 function board(heads, rows) {
   const list = el('ol', {}, ...rows.map(({ player, place, cells }) => {
     const li = el('li', {}, el('span', { className: 'place', textContent: place }),
-      el('span', { className: 'who' }, plate(player), el('small', { textContent: isBot(players[player]) ? 'Computer' : '' })),
+      el('span', { className: 'who' }, plate(player), el('small', { textContent: isBot(players[player]) ? 'Computer' : players[player].name ?? '' })),
       ...cells.map((text) => el('span', { textContent: text })));
     li.style.setProperty('--c', COLORS[player]);
     return li;
@@ -665,12 +736,58 @@ function reorder(list, order, placeOf) {
   });
 }
 
-/** Best scores are kept per level and round length. */
-function personalBest(challenge, score) {
-  const key = `best:${challenge.id}:${challenge.finish ? RACE : $('seconds').value}`;
-  const old = Number(localStorage.getItem(key)) || 0;
-  if (score > old) localStorage.setItem(key, score);
-  return old;
+/**
+ * Puts everyone's score on the level's leaderboard. On a shared screen it only counts against people, or alone, because
+ * beating the computer is too easy. Returns the best from before, and which entries are whose.
+ */
+async function saveScores(challenge) {
+  const seconds = challenge.finish ? RACE : Number($('seconds').value);
+  const people = players.filter((p) => !isBot(p));
+  const scored = challenge.seats && players.length > 1 && people.length < players.length ? [] : people.filter((p) => p.keeper.points > 0);
+  const mine = new Map();
+  let before = 0;
+  try {
+    // before there were leaderboards, each browser kept one best score
+    const key = `best:${challenge.id}:${seconds}`;
+    const kept = Number(localStorage.getItem(key)) || 0;
+    if (kept) { await records.add(challenge.id, seconds, [{ name: 'P1', score: kept }]); localStorage.removeItem(key); }
+    before = records.board(challenge.id, seconds)[0]?.score ?? 0;
+    if (scored.length) {
+      const added = await records.add(challenge.id, seconds, scored.map((p) => ({ name: nameOf(p), score: p.keeper.points })));
+      added.forEach((id, i) => { if (id) { mine.set(id, players.indexOf(scored[i])); scored[i].entries.push(id); } });
+    }
+  } catch (e) { console.warn('Scores not saved:', e); }
+  return { before, mine, scored, board: records.board(challenge.id, seconds) };
+}
+
+/** Asks anyone who made a leaderboard for their initials, unless they've given them. */
+async function nameNewcomers() {
+  for (const p of players) {
+    if (p.name || !p.entries.length) continue;
+    const name = await ask(p, 'made a leaderboard!');
+    if (name) await records.rename(p.entries, name).catch((e) => console.warn('Name not saved:', e));
+  }
+}
+
+/** Thumbs for the round's game. Each person has one vote, by d-pad, and a mouse votes for the first of them. */
+function ballot() {
+  const votes = new Map();
+  const sides = [['up', '👍', 'Up'], ['down', '👎', 'Down']].map(([way, icon, label]) => {
+    const who = el('span');
+    const button = el('button', { ariaLabel: `Vote ${way}` }, `${icon} ${label} `, who);
+    button.onclick = () => cast(players.find((p) => !isBot(p)), way);
+    return { way, who, button };
+  });
+  const cast = (p, way) => {
+    if (!p || isBot(p)) return;
+    votes.set(p, way);
+    for (const s of sides) s.who.replaceChildren(...[...votes].filter(([, w]) => w === s.way).map(([v]) => plate(players.indexOf(v))));
+  };
+  return {
+    node: el('div', { className: 'ballot' }, el('span', { textContent: 'Keep this game? Vote with up or down' }), ...sides.map((s) => s.button)),
+    press: (p, mask) => { if (mask & BIT.up) cast(p, 'up'); else if (mask & BIT.down) cast(p, 'down'); },
+    count: (way) => [...votes.values()].filter((w) => w === way).length,
+  };
 }
 
 /** Stickers with who got them, for a card. */
@@ -689,12 +806,13 @@ async function showResults(challenge, after, index, count, stickers) {
   const scores = players.map((p) => p.keeper.points);
   const top = Math.max(...scores);
   const solo = players.length === 1;
-  const tracked = (!challenge.seats || solo) && !players.some((p) => isBot(p));
-  const oldBest = tracked ? personalBest(challenge, top) : 0;
+  const { before: oldBest, mine, scored, board: tops } = await saveScores(challenge);
+  const newBest = Math.max(0, ...scored.map((p) => p.keeper.points));
+  const people = players.filter((p) => !isBot(p));
   const points = roundPoints(scores, solo ? oldBest : 0);
   players.forEach((p, i) => { p.total += points[i]; });
   const given = stickers ? give(roundStickers({
-    hard: challenge.difficulty === 3, race: Boolean(challenge.finish), oldBest,
+    hard: challenge.difficulty === 3, race: Boolean(challenge.finish), oldBest: people.length === players.length ? oldBest : 0,
     players: players.map((p, i) => ({ score: scores[i], deaths: p.keeper.deaths, time: p.keeper.time, ledLate: p.ledLate })),
   })) : [];
   for (const p of players) p.deaths += p.keeper.deaths;
@@ -708,16 +826,20 @@ async function showResults(challenge, after, index, count, stickers) {
   const standings = board(['Score', 'Earned', 'Total'], rows);
   const go = el('button', { className: 'primary', textContent: after });
   const number = (n) => scoreText(challenge, n);
-  const best = !tracked || !top && !oldBest ? ''
+  const best = !newBest && !(solo && oldBest) ? ''
     : !oldBest ? `First record on this level. Next time, that is the ${challenge.finish ? 'one' : 'score'} to beat.`
-    : challenge.finish ? (top > oldBest ? `New record! The old best was ${number(oldBest)}.` : `The best so far is ${number(oldBest)}.`)
-    : top > oldBest ? `New record, ${number(top - oldBest)} better than the old best of ${number(oldBest)}.`
-    : top === oldBest ? `Level with the best so far: ${number(oldBest)}.`
-    : `${number(oldBest - top)} short of the best so far, ${number(oldBest)}.`;
+    : challenge.finish ? (newBest > oldBest ? `New record! The old best was ${number(oldBest)}.` : `The best so far is ${number(oldBest)}.`)
+    : newBest > oldBest ? `New record, ${number(newBest - oldBest)} better than the old best of ${number(oldBest)}.`
+    : newBest === oldBest ? `Level with the best so far: ${number(oldBest)}.`
+    : `${number(oldBest - newBest)} short of the best so far, ${number(oldBest)}.`;
   const rule = index || solo ? '' : challenge.finish ? 'First to the end earns 1,000, and the rest by how close they were.' : 'The best score earns 1,000. Half of it earns 500.';
   const title = el('h2', { textContent: `Round ${index + 1} complete` });
   const STAY = 9000;
-  showCard(title, standings, ...(given.length ? [stickerRow(given)] : []), el('p', { textContent: [best, rule].filter(Boolean).join(' ') }), timeBar(900 + STAY), go);
+  const vote = ballot();
+  const shown = tops.slice(0, 5);
+  const columns = el('div', { className: 'columns' }, standings,
+    ...(shown.length ? [el('section', { className: 'tops' }, el('h3', { textContent: 'Leaderboard' }), el('ol', { className: 'top' }, ...boardRows(challenge, shown, mine)))] : []));
+  showCard(title, columns, ...(given.length ? [stickerRow(given)] : []), el('p', { textContent: [best, rule].filter(Boolean).join(' ') }), ...(people.length ? [vote.node] : []), timeBar(900 + STAY), go);
   const later = !solo && index > 0 && setTimeout(() => {
     const totals = players.map((p) => p.total);
     const overall = places(totals);
@@ -726,7 +848,9 @@ async function showResults(challenge, after, index, count, stickers) {
     reorder(standings.querySelector('ol'), order, (i) => overall[rows[i].player]);
   }, 2000);
   await wait(900); // so mashing doesn't skip the scores
-  await waitForContinue(go, STAY, { tick: (left) => { go.textContent = `${after} (${left})`; } });
+  await waitForContinue(go, STAY, { tick: (left) => { go.textContent = `${after} (${left})`; }, press: vote.press });
+  const [up, down] = [vote.count('up'), vote.count('down')];
+  if (up || down) records.vote(challenge.id, up, down).catch((e) => console.warn('Vote not saved:', e));
   clearTimeout(later);
 }
 

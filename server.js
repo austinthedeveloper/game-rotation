@@ -6,6 +6,7 @@ import { ROOT, coreFolder, coreVersion, readFirmware } from './server/cores.js';
 import { readGame } from './server/games.js';
 import { checkSetup } from './server/setup.js';
 import { Phones } from './server/phones.js';
+import { Records } from './server/records.js';
 import { SYSTEMS } from './public/js/systems.js';
 
 const PORT = Number(process.env.PORT) || 4646;
@@ -15,6 +16,7 @@ const TYPES = {
   '.wasm': 'application/wasm', '.svg': 'image/svg+xml',
 };
 const library = new Library();
+const records = new Records(path.join(ROOT, 'data', 'records.json'));
 const phones = new Phones(Number(process.env.PHONE_PORT) || PORT + 1);
 const LOCAL = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
 
@@ -52,6 +54,7 @@ async function handle(req, res) {
 
   if (req.method === 'GET') {
     if (url === '/api/library') return send(res, 200, library.list());
+    if (url === '/api/records') return send(res, 200, records.data);
     if (url === '/api/setup') return send(res, 200, checkSetup(library, phones.info()));
     if (url === '/api/phones') return send(res, 200, phones.info());
     if (url === '/api/firmware') {
@@ -74,6 +77,14 @@ async function handle(req, res) {
   if (req.method === 'POST' && url === '/api/custom') {
     const { state, ...challenge } = JSON.parse(await readBody(req));
     return send(res, 201, library.saveCustom(challenge, Buffer.from(state ?? '', 'base64')));
+  }
+  if (req.method === 'POST' && ['/api/scores', '/api/names', '/api/votes'].includes(url)) {
+    const { level, seconds, scores, ids, name, up, down } = JSON.parse(await readBody(req));
+    if (url !== '/api/names' && !library.find(level)) throw new Error('No such level');
+    const added = url === '/api/scores' ? records.add(level, seconds, scores).added : null;
+    if (url === '/api/names') records.rename(ids, name);
+    if (url === '/api/votes') records.vote(level, up, down);
+    return send(res, 200, { added, records: records.data });
   }
   if (req.method === 'POST' && url === '/api/phones') {
     if (JSON.parse(await readBody(req)).on) await phones.open(); else phones.close();

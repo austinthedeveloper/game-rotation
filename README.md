@@ -60,6 +60,20 @@ Entries ending in **: Race** are the same levels with one goal: get to the end f
 the rest get 15 seconds. Dying puts you back at the last safe spot, not the start. Nobody finishing is fine: whoever got furthest wins.
 Pick **Race to the end** under Category to play only these, or untick them to leave them out.
 
+## Leaderboards
+
+Every level keeps its ten best scores, separately for each round length. The top five show after each round, and all of them are under
+**Leaderboards** in the lobby. Choose **Add your name** in your seat to play under your initials, or wait to be asked after the match if you make
+a board. Each name appears once, with its best score. On a shared screen, scores against the computer don't count, unless you're playing alone.
+
+## Voting on games
+
+After a round, press **up** or **down** on the d-pad to vote on the game you just played. Votes show beside each game under **Choose games**.
+**Voted down** there lists the games and single levels with more votes against than for, worst first, and can leave them all out at once. One bad level is listed by itself, not its whole game.
+Nothing is removed by votes alone, and anything left out can be ticked again under **Left out**.
+
+Scores and votes are saved in `data/records.json`, which is never committed.
+
 ## Stickers
 
 Rounds and matches hand out stickers, for things like a photo finish, a comeback or the most button presses. The **Sticker book** in the
@@ -73,7 +87,7 @@ code to connect. It stops with the game, or on **Done** if no phone is connected
 
 ## Scoring
 
-Best score in a round earns 1000, everyone else a proportional share. Solo, you play against your own best.
+Best score in a round earns 1000, everyone else a proportional share. Solo, you play against the best score on the level's leaderboard.
 Dying puts you back at the start of the level with your points kept.
 
 ## Adding games
@@ -111,6 +125,7 @@ covered in Earthworm Jim, Aladdin, World of Illusion, Dynamite Headdy and ToeJam
 | Built-in challenges, their difficulty, categories and loudness | `challenges/` |
 | Rotation and points rules | `public/js/rotation.js` |
 | Stickers, and where racers restart | `public/js/awards.js`, `public/js/checkpoints.js` |
+| Leaderboards, votes, and asking for initials | `server/records.js`, `public/js/records.js`, `public/js/namer.js` |
 | Phones as controllers: what they connect to, their page, and the game's side | `server/phones.js`, `public/js/phone.js`, `public/js/phones.js` |
 | Match flow and lobby | `public/js/game.js` |
 | Working the menus with a controller | `public/js/menu.js` |
