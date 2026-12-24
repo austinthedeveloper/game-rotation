@@ -4,14 +4,29 @@
   "private": true,
   "description": "1-4 player score-hunt party game that rotates through pieces of retro games",
   "type": "module",
-  "engines": { "node": ">=22.2" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
-    "start": "node server.js",
-    "test": "node --test",
-    "check": "node scripts/check.js"
+    "start": "vite build --logLevel warn && node --experimental-strip-types --disable-warning=ExperimentalWarning server.ts",
+    "dev": "vite build --logLevel warn && node --experimental-strip-types --disable-warning=ExperimentalWarning --watch server.ts --dev",
+    "build": "vite build",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test",
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "check": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/check.ts",
+    "tool": "node --experimental-strip-types --disable-warning=ExperimentalWarning"
   },
   "dependencies": {
     "romdev-core-gpgx": "0.15.3",
     "romdev-platform-snes": "0.12.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.5"
   }
 }

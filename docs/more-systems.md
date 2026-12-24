@@ -31,7 +31,7 @@ Both new emulators are for non-commercial use only. FinalBurn Neo also forbids a
 
 ## Making the switch invisible
 
-All of this works for SNES and Genesis. Loudness is measured per game by `scripts/volume.js` and kept in `challenges/volume.js`. Arcade needs the same treatment.
+All of this works for SNES and Genesis. Loudness is measured per game by `scripts/volume.ts` and kept in `challenges/volume.ts`. Arcade needs the same treatment.
 
 1. **No loading pause.** Load every emulator the match needs before round 1, and the next round's game while the current one is played.
 2. **Same picture.** Draw everything in the same 4:3 box. Systems have different resolutions, and today the canvas simply takes the game's size. Leave out upright (vertical) arcade games at first.
@@ -69,8 +69,8 @@ Each step ends with every existing level still working.
 
 ### 1. Make room for more than one system (done)
 
-- Add `public/js/systems.js`: emulator, multiplayer hookup, byte order.
-- Use it in the places that assume SNES today: `public/js/emulator.js`, `console.js`, `audio.js`, `input.js`, `lobby.js`, `studio.js`, `server.js`, `server/library.js`, `server/build-state.js` and `scripts/lab.js`.
+- Add `shared/systems.ts`: emulator, multiplayer hookup, byte order.
+- Use it in the places that assume SNES today: `shared/emulator.ts`, `console.ts`, `audio.ts`, `input.ts`, `lobby.ts`, `studio.ts`, `server.ts`, `server/library.ts`, `server/build-state.ts` and `scripts/lab.ts`.
 - Add the picture, loudness, sound and speed work above.
 
 **Done when** all SNES levels score the same as before, without rebuilding their start states.

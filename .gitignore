@@ -5,4 +5,5 @@ firmware/*
 !firmware/README.md
 data/
 node_modules/
+dist/
 *.log

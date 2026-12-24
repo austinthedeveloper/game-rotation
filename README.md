@@ -5,7 +5,7 @@ SNES or Genesis game on their own emulator. When the clock runs out, the scores 
 
 ## Set up
 
-1. Install [Node.js](https://nodejs.org) 22.2 or newer.
+1. Install [Node.js](https://nodejs.org) 22.13 or newer.
 2. In this folder, run `npm install`.
 3. Put your own game files in `games/`: SNES (`.sfc`, `.smc`) or Genesis (`.md`, `.gen`, `.bin`, `.smd`), zipped or not.
    They have to be your own copies: none come with this project.
@@ -47,9 +47,9 @@ your games, the chip data, the browser and your controllers, and says how to fix
     split into two screens.
   - 2 players only: **Super Bomberman: Co-op** and **Donkey Kong Country 1, 2 and 3: Team**, where you play one Kong each and
     Select tags your partner in.
-- **Difficulty** limits the match to easy, medium or hard levels. Ratings live in `challenges/difficulty.js`.
+- **Difficulty** limits the match to easy, medium or hard levels. Ratings live in `challenges/difficulty.ts`.
 - **Category** limits it to one kind of game, such as racing or platformers. **Multiplayer** means the shared-screen rounds.
-  A game can be in several: the list is `challenges/categories.js`.
+  A game can be in several: the list is `challenges/categories.ts`.
 - To try one level over and over, open **Test one level** at the bottom of the lobby. A link can pick it for you:
   http://localhost:4646/?level=beast-swamp. Level names for the link are the `id`s in `challenges/games/`.
 - `npm start` on another port: set the `PORT` environment variable. Phones use the next port up, or `PHONE_PORT`.
@@ -78,7 +78,7 @@ Scores and votes are saved in `data/records.json`, which is never committed.
 
 Rounds and matches hand out stickers, for things like a photo finish, a comeback or the most button presses. The **Sticker book** in the
 lobby shows them all. It's one book for everyone who plays in that browser, and computer players don't fill it. Testing one level
-doesn't earn any. The list and the rules are in `public/js/awards.js`.
+doesn't earn any. The list and the rules are in `web/src/awards.ts`.
 
 ## What's open to your network
 
@@ -119,34 +119,48 @@ covered in Earthworm Jim, Aladdin, World of Illusion, Dynamite Headdy and ToeJam
 
 | Part | Where |
 | --- | --- |
-| Emulators: snes9x and Genesis Plus GX libretro cores in WebAssembly, one of each per player | `public/js/emulator.js` |
-| What differs between consoles | `public/js/systems.js` |
-| Challenge format, score reading, level setup | `public/js/challenge.js` |
+| Emulators: snes9x and Genesis Plus GX libretro cores in WebAssembly, one of each per player | `shared/emulator.ts` |
+| What differs between consoles | `shared/systems.ts` |
+| Challenge format, and what the server and the pages tell each other | `shared/types.ts` |
+| Score reading, level setup | `shared/challenge.ts` |
 | Built-in challenges, their difficulty, categories and loudness | `challenges/` |
-| Rotation and points rules | `public/js/rotation.js` |
-| Stickers, and where racers restart | `public/js/awards.js`, `public/js/checkpoints.js` |
-| Leaderboards, votes, and asking for initials | `server/records.js`, `public/js/records.js`, `public/js/namer.js` |
-| Phones as controllers: what they connect to, their page, and the game's side | `server/phones.js`, `public/js/phone.js`, `public/js/phones.js` |
-| Match flow | `public/js/game.js`, and `round.js` and `results.js` beside it |
-| Lobby | `public/js/lobby.js` |
-| Who's playing, shared by all of those | `public/js/party.js` |
-| Cards, standings and other page pieces | `public/js/cards.js`, `public/js/dom.js` |
-| Shorthand for writing levels | `challenges/helpers.js` |
-| Working the menus with a controller | `public/js/menu.js` |
-| Local server, start-state builder | `server.js`, `server/` |
+| Rotation and points rules | `web/src/rotation.ts` |
+| Stickers, and where racers restart | `web/src/awards.ts`, `web/src/checkpoints.ts` |
+| Leaderboards, votes, and asking for initials | `server/records.ts`, `web/src/records.ts`, `web/src/namer.ts` |
+| Phones as controllers: what they connect to, their page, and the game's side | `server/phones.ts`, `web/src/phone.ts`, `web/src/phones.ts` |
+| Match flow | `web/src/game.ts`, and `round.ts` and `results.ts` beside it |
+| Lobby | `web/src/lobby.ts` |
+| Who's playing, shared by all of those | `web/src/party.ts` |
+| Cards, standings and other page pieces | `web/src/cards.ts`, `web/src/dom.ts` |
+| Shorthand for writing levels | `challenges/helpers.ts` |
+| Working the menus with a controller | `web/src/menu.ts` |
+| Local server, start-state builder | `server.ts`, `server/` |
 | Headless tools for mapping a new game | `scripts/` |
 
 Built-in starting points are stored as controller inputs, and replayed on your own ROM to produce the save state.
 
-`npm test` checks the rules, in about a second. `npm run check` has a bot play every level that changed since it was last checked, and
+It's all TypeScript. Node runs the server and the tools straight from their source, and `npm start` has [Vite](https://vite.dev) build the pages
+in `web/` into `dist/` first. `shared/` is used by both sides.
+
+| Command | What it does |
+| --- | --- |
+| `npm start` | Builds the pages and starts the game |
+| `npm run dev` | The same for working on it: changes to the pages show up at once, and the server restarts when its own files or a level change. The phone page is the exception: restart to see changes to it |
+| `npm run typecheck` | Checks the types, including every field of every level |
+| `npm run lint` | Looks for likely mistakes with ESLint |
+| `npm test` | Checks the rules, in about a second |
+| `npm run check` | Plays the levels, see below |
+| `npm run tool scripts/<name>.ts` | Runs one of the tools |
+
+`npm run check` has a bot play every level that changed since it was last checked, and
 makes sure that everyone on a shared screen is in control. It also says when a level goes differently than last time, so after a change
-to the scoring or the emulator it shows what that affected. `npm run check -- <id pattern> <folder>` checks just those levels, and saves pictures of them.
+to the scoring or the emulator it shows what that affected. `npm run check <id pattern> <folder>` checks just those levels, and saves pictures of them.
 
 Add `?quick` to the game's address to try out a whole match in about half a minute: rounds last five seconds, and no scores, votes or
 stickers are kept. It goes with the others: http://localhost:4646/?quick&bots=3. To test saving too, run a second server with its own
 port and scores file, set by the environment variables `PORT` and `RECORDS`.
 
-`node scripts/volume.js` measures how loud each game is, so they can all be played equally loud.
+`npm run tool scripts/volume.ts` measures how loud each game is, so they can all be played equally loud.
 
 Both emulator cores are licensed for **non-commercial use only**.
 

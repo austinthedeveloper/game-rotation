@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "game-rotation", "runtimeExecutable": "node", "runtimeArgs": ["server.js"], "port": 4646 }
+    { "name": "game-rotation", "runtimeExecutable": "npm", "runtimeArgs": ["start"], "port": 4646 },
+    { "name": "game-rotation-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 4646 }
   ]
 }
