@@ -1,5 +1,5 @@
 // Sonic 3D Blast and Sonic Spinball
-import { byte, word } from '../helpers.js';
+import { byte, long, word } from '../helpers.js';
 
 /** Reached with the level select cheat. `down` is the zone's place in its list. */
 const blast = (id, title, down) => ({
@@ -20,7 +20,7 @@ const spinball = (id, title, table) => ({
   id: `spinball-${id}`, system: 'genesis', rom: '24bf6342b98c09775089c9f39cfb2f6fbe7806f7', block: ['start'], group: 'Sonic Spinball', title,
   goal: 'Keep Sonic in play. Every bumper scores',
   setup: ['940', { input: '6:start 200', hold: { '75b1': table } }, '120'],
-  score: { addr: '5738', size: 4, order: 'be', scale: 0.01 },
+  score: long('5738', 0.01),
   lives: byte('579e'),
   bot: { move: 'left right', press: 'b a y' },
 });

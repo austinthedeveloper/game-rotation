@@ -1,5 +1,5 @@
 // Zelda: A Link to the Past
-import { tap } from '../helpers.js';
+import { tap, zero } from '../helpers.js';
 
 /** There's no score in this game, so kills and rupees pay. The setup skips the intro and hands over the sword. */
 const zelda = (id, title, goal, pickStart, walk) => ({
@@ -12,7 +12,7 @@ const zelda = (id, title, goal, pickStart, walk) => ({
     { addr: '0cfb', size: 1, scale: 100 }, // enemies defeated
     { addr: 'f360', size: 2, order: 'le', scale: 20 }, // rupees
   ],
-  dead: { addr: 'f36d', size: 1, in: [0] }, // hearts
+  dead: zero('f36d'), // hearts
 });
 
 export default [

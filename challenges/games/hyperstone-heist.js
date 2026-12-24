@@ -1,9 +1,9 @@
 // Teenage Mutant Ninja Turtles: The Hyperstone Heist. The score counts enemies beaten.
-import { byte } from '../helpers.js';
+import { bcd, byte, genesis, zero } from '../helpers.js';
 
 const rom = 'f440dfa689f65e782a150c1686ab90d7e5cc6355';
-const turtles = { system: 'genesis', rom, block: ['start'], buttons: { b: 'a', y: 'b', a: 'y', x: 'y' }, goal: 'Beat up as many Foot soldiers as you can' };
-const beaten = (addr) => ({ addr, size: 2, format: 'bcd', order: 'be', scale: 100 });
+const turtles = { ...genesis(rom), goal: 'Beat up as many Foot soldiers as you can' };
+const beaten = (addr) => bcd(addr, 2, 100);
 const scene = (n) => ({ hold: { c025: n } });
 
 const solo = (id, title, n) => ({
@@ -18,8 +18,8 @@ const team = (id, title, n) => ({
     { input: '6:start 300 6:start 580', ...scene(n) },
   ],
   seats: [
-    { pad: 1, name: 'Leonardo', score: beaten('c034'), dead: { ...byte('c039'), in: [0] } },
-    { pad: 2, name: 'Michelangelo', score: beaten('c036'), dead: { ...byte('c03b'), in: [0] } },
+    { pad: 1, name: 'Leonardo', score: beaten('c034'), dead: zero('c039') },
+    { pad: 2, name: 'Michelangelo', score: beaten('c036'), dead: zero('c03b') },
   ],
 });
 

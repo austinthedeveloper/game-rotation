@@ -1,4 +1,5 @@
 // Super Mario All-Stars + World
+import { byte } from '../helpers.js';
 
 const allStars = 'd245e41a2b590f7d63666b0772cbddfb26f254a2';
 const toGameSelect = '220 6:start 200 6:start 200';
@@ -11,7 +12,7 @@ const smb1 = (id, name, world, level, areaPointer, goal) => ({
     '205',
   ],
   score: { addr: '07cf', size: 6, format: 'digits', order: 'be' },
-  lives: { addr: '075a', size: 1 },
+  lives: byte('075a'),
 });
 
 const smw = (id, title, level, goal) => ({
@@ -31,7 +32,7 @@ const race = (level, to, finish) => {
   const { score, win, winBonus, ...rest } = level;
   return { ...rest, id: `${level.id}-race`, group: `${level.group}: Race`, goal: 'First to the end wins. Hold Y to run, B jumps', finish: { ...finish, to } };
 };
-const flag = { x: [{ addr: '0078', size: 1, scale: 256 }, { addr: '0219', size: 1 }], when: { addr: '000f', size: 1, in: [4, 5] } };
+const flag = { x: [{ addr: '0078', size: 1, scale: 256 }, byte('0219')], when: { addr: '000f', size: 1, in: [4, 5] } };
 const tape = { x: { addr: '0094', size: 2, order: 'le' }, when: { addr: '1493', size: 1, not: [0] } };
 
 const levels = [
@@ -48,14 +49,14 @@ const levels = [
     goal: 'Avoid the poison mushroom',
     setup: [`${toGameSelect} 6:right 60 6:start 120 6:start 150 6:start 420`],
     score: { addr: '07cf', size: 6, format: 'digits', order: 'be' },
-    lives: { addr: '075a', size: 1 },
+    lives: byte('075a'),
   },
   {
     id: 'smb3-1-1', rom: allStars, block: ['start'], group: 'Super Mario Bros. 3', title: 'World 1-1',
     goal: 'Get the leaf and rack up points',
     setup: [`${toGameSelect} 6:right 60 6:right 60 6:right 60 6:start 120 6:start 150 6:start 150 6:start 400 8:right 60 8:up 60 6:a 190`],
     score: { addr: '0715', size: 3, format: 'int', order: 'be', scale: 10 },
-    lives: { addr: '0736', size: 1 },
+    lives: byte('0736'),
   },
   smw('plains', 'Shell Plains', 6, 'Kick shells into everything'),
   smw('sky', 'Cloud Fields', 1, 'Bounce on Paratroopas without landing'),

@@ -127,15 +127,25 @@ covered in Earthworm Jim, Aladdin, World of Illusion, Dynamite Headdy and ToeJam
 | Stickers, and where racers restart | `public/js/awards.js`, `public/js/checkpoints.js` |
 | Leaderboards, votes, and asking for initials | `server/records.js`, `public/js/records.js`, `public/js/namer.js` |
 | Phones as controllers: what they connect to, their page, and the game's side | `server/phones.js`, `public/js/phone.js`, `public/js/phones.js` |
-| Match flow and lobby | `public/js/game.js` |
+| Match flow | `public/js/game.js`, and `round.js` and `results.js` beside it |
+| Lobby | `public/js/lobby.js` |
+| Who's playing, shared by all of those | `public/js/party.js` |
+| Cards, standings and other page pieces | `public/js/cards.js`, `public/js/dom.js` |
+| Shorthand for writing levels | `challenges/helpers.js` |
 | Working the menus with a controller | `public/js/menu.js` |
 | Local server, start-state builder | `server.js`, `server/` |
 | Headless tools for mapping a new game | `scripts/` |
 
 Built-in starting points are stored as controller inputs, and replayed on your own ROM to produce the save state.
 
-`npm test` checks the rules. `node scripts/build.js` prepares every level, `node scripts/check.js <output folder>` has a bot
-play them, and `node scripts/controllers.js` checks that every player on a shared screen is in control.
+`npm test` checks the rules, in about a second. `npm run check` has a bot play every level that changed since it was last checked, and
+makes sure that everyone on a shared screen is in control. It also says when a level goes differently than last time, so after a change
+to the scoring or the emulator it shows what that affected. `npm run check -- <id pattern> <folder>` checks just those levels, and saves pictures of them.
+
+Add `?quick` to the game's address to try out a whole match in about half a minute: rounds last five seconds, and no scores, votes or
+stickers are kept. It goes with the others: http://localhost:4646/?quick&bots=3. To test saving too, run a second server with its own
+port and scores file, set by the environment variables `PORT` and `RECORDS`.
+
 `node scripts/volume.js` measures how loud each game is, so they can all be played equally loud.
 
 Both emulator cores are licensed for **non-commercial use only**.

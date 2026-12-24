@@ -2,8 +2,8 @@ import { findValue, readValue } from './challenge.js';
 import { readDevices } from './input.js';
 import { startAudio } from './audio.js';
 import { Console, fetchRom, runLoop } from './console.js';
+import { $, el } from './dom.js';
 
-const $ = (id) => document.getElementById(id);
 const say = (text) => { $('note').textContent = text; };
 let library;
 const machine = new Console();
@@ -121,16 +121,13 @@ async function refresh() {
   library = await (await fetch('/api/library')).json();
   const mine = library.challenges.filter((c) => c.custom);
   $('mine').replaceChildren(...mine.map((c) => {
-    const li = document.createElement('li');
-    const del = document.createElement('button');
-    del.textContent = 'Delete';
+    const del = el('button', { textContent: 'Delete' });
     del.onclick = async () => {
       if (!confirm(`Delete "${c.title}"? This can't be undone.`)) return;
       await fetch(`/api/custom/${c.id}`, { method: 'DELETE' });
       refresh();
     };
-    li.append(`${c.group}: ${c.title}`, del);
-    return li;
+    return el('li', {}, `${c.group}: ${c.title}`, del);
   }));
   if (!mine.length) $('mine').textContent = 'None yet';
 }

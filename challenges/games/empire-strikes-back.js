@@ -1,5 +1,5 @@
 // Super Empire Strikes Back
-import { tap } from '../helpers.js';
+import { byte, tap } from '../helpers.js';
 
 /** Inputs that type a password on the game's letter grid, starting from B. Y enters a letter. */
 function typePassword(code) {
@@ -25,7 +25,7 @@ const empire = (id, title, password, level, goal) => ({
   id: `empire-${id}`, rom: '82bf21e0ba427bcc9c6390bf028dfd76de3c94d3', block: ['start'], group: 'Super Empire Strikes Back', title, goal,
   setup: [`${tap(8, 'start', 110)} 230 6:down 40 6:down 40 6:start 260`, `${typePassword(password)} 6:start 454`],
   score: { addr: '019a', size: 7, format: 'digits', order: 'le', stride: 2 },
-  lives: { addr: '01ac', size: 1 },
+  lives: byte('01ac'),
   win: [
     { addr: '01ba', size: 1, in: [8] }, // stage clear tally
     { addr: '01b8', size: 1, not: [level] }, // moved on to a cutscene or another level

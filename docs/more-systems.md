@@ -70,7 +70,7 @@ Each step ends with every existing level still working.
 ### 1. Make room for more than one system (done)
 
 - Add `public/js/systems.js`: emulator, multiplayer hookup, byte order.
-- Use it in the places that assume SNES today: `public/js/emulator.js`, `console.js`, `audio.js`, `input.js`, `game.js`, `studio.js`, `server.js`, `server/library.js`, `server/build-state.js` and `scripts/lab.js`.
+- Use it in the places that assume SNES today: `public/js/emulator.js`, `console.js`, `audio.js`, `input.js`, `lobby.js`, `studio.js`, `server.js`, `server/library.js`, `server/build-state.js` and `scripts/lab.js`.
 - Add the picture, loudness, sound and speed work above.
 
 **Done when** all SNES levels score the same as before, without rebuilding their start states.

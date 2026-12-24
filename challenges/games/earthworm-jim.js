@@ -1,5 +1,5 @@
 // Earthworm Jim 1 and 2
-import { tap } from '../helpers.js';
+import { byte, tap, zero } from '../helpers.js';
 
 // No score in either, so new ground pays.
 const EXPLORE = 'New ground pays, in any direction. Keep moving';
@@ -15,7 +15,7 @@ const ewj1 = (id, title, steps) => ({
     `150 ${tap(steps, 'b', 20)} 30 6:start 1000 6:start 1050`,
   ] : [`${tap(5, 'start', 144)} 1000`],
   explore: position('511a', '511c'),
-  dead: { addr: '54f5', size: 1, in: [0] }, // the screen fading out, which covers deaths and doors
+  dead: zero('54f5'), // the screen fading out, which covers deaths and doors
 });
 
 const ewj2 = (id, title, steps, goal = EXPLORE) => ({
@@ -25,7 +25,7 @@ const ewj2 = (id, title, steps, goal = EXPLORE) => ({
     `${steps ? tap(steps, 'a', 30) : ''} 30 6:start 900`,
   ],
   explore: position('4488', '448a'),
-  lives: { addr: '114fc', size: 1 },
+  lives: byte('114fc'),
 });
 
 export default [

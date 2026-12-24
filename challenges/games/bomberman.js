@@ -1,5 +1,5 @@
 // Super Bomberman
-import { byte, tap } from '../helpers.js';
+import { byte, tap, zero } from '../helpers.js';
 
 const bomberman = '5b99127cb3c60c5ebce11d9b91bd09914ebc53f2';
 const bomberScore = (addr) => ({ addr, size: 2, format: 'bcd', order: 'le' });
@@ -41,7 +41,7 @@ const battle = (id, title, stage, people) => ({
   ...(people > 1 ? {
     dead: { addr: ALIVE[0], size: people, stride: 64, in: [0] }, // no players left, only computers
     seats: COLOURS.slice(0, people).map((name, i) => ({ pad: i + 1, name, ...bomber(i) })),
-  } : { ...bomber(0), dead: { addr: ALIVE[0], size: 1, in: [0] } }),
+  } : { ...bomber(0), dead: zero(ALIVE[0]) }),
 });
 
 const coop = { coop: true };

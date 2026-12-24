@@ -1,15 +1,18 @@
-// Asks one player for their initials, arcade style: by d-pad on a controller, or by typing.
+// Asks players for their initials, arcade style: by d-pad on a controller, or by typing.
+import { plate } from './cards.js';
+import { $ } from './dom.js';
 import { BIT } from './emulator.js';
 import { Presses } from './input.js';
+import { party, presses } from './party.js';
 import { turnLetter } from './records.js';
 
 /** Resolves to the name, or null if they'd rather not. `heading` is what to put above it. */
-export function askName({ device, heading, name }) {
-  const dialog = document.getElementById('namer');
-  const input = document.getElementById('namer-name');
+function askName({ device, heading, name }) {
+  const dialog = $('namer');
+  const input = $('namer-name');
   const pad = device !== 'keyboard';
-  document.getElementById('namer-heading').replaceChildren(...heading);
-  document.getElementById('namer-hint').textContent = pad ? 'Up and down change the letter. A or B moves on, Y goes back, and Start saves.' : 'Type up to three letters, then press Enter.';
+  $('namer-heading').replaceChildren(...heading);
+  $('namer-hint').textContent = pad ? 'Up and down change the letter. A or B moves on, Y goes back, and Start saves.' : 'Type up to three letters, then press Enter.';
   input.value = name ?? (pad ? 'AAA' : '');
   return new Promise((resolve) => {
     let at = 0;
@@ -35,10 +38,24 @@ export function askName({ device, heading, name }) {
     };
     dialog.onclose = () => done(null); // Escape
     input.oninput = () => { input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
-    document.getElementById('namer-form').onsubmit = (e) => { e.preventDefault(); if (input.value) done(input.value); };
-    document.getElementById('namer-skip').onclick = () => done(null);
+    $('namer-form').onsubmit = (e) => { e.preventDefault(); if (input.value) done(input.value); };
+    $('namer-skip').onclick = () => done(null);
     dialog.showModal();
     presses.reset();
     if (pad) show(); else input.select();
   });
+}
+
+export const names = new Map(); // device -> the initials given on it, until the page is closed
+
+/** What to call a player on a leaderboard. */
+export const nameOf = (p) => p.name ?? `P${party.players.indexOf(p) + 1}`;
+
+export async function ask(p, heading) {
+  party.naming = true;
+  const name = await askName({ device: p.device, heading: [plate(party.players.indexOf(p)), heading], name: p.name });
+  party.naming = false;
+  presses.reset();
+  if (name) { p.name = name; names.set(p.device, name); }
+  return name;
 }

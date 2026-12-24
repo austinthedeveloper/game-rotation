@@ -1,4 +1,6 @@
 // Mega Bomberman's battles, for up to four. The computer plays any bomber without a player.
+import { zero } from '../helpers.js';
+
 const rom = '01f76e2f719bdae5f21ff0e5a1ac1262c2def279';
 const ALIVE = ['a443', 'a483', 'a4c3', 'a503']; // 1 while each bomber is in
 const COLOURS = ['White', 'Black', 'Red', 'Green'];
@@ -20,7 +22,7 @@ const battle = (id, title, stage, people) => ({
   ...(people > 1 ? {
     dead: { addr: ALIVE[0], size: people, stride: 64, in: [0] }, // no players left, only computers
     seats: COLOURS.slice(0, people).map((name, i) => ({ pad: i + 1, name, ...bomber(i) })),
-  } : { ...bomber(0), dead: { addr: ALIVE[0], size: 1, in: [0] } }),
+  } : { ...bomber(0), dead: zero(ALIVE[0]) }),
 });
 
 export default [

@@ -1,26 +1,24 @@
 // Streets of Rage 2. Blaze, Axel and friends, two at once, and a duel.
-import { byte } from '../helpers.js';
+import { bcd, byte, genesis, zero } from '../helpers.js';
 
 const rom = '8d084a52092e1f7def5afb70721f7611cea38c70';
 // Jump on B and attack on Y. The special, which costs health, is on A.
-const streets = { system: 'genesis', rom, block: ['start'], buttons: { b: 'a', y: 'b', a: 'y', x: 'y' } };
+const streets = genesis(rom);
 const GOAL = 'Knock out everyone who gets in the way';
-const points = (addr) => ({ addr, size: 4, format: 'bcd', order: 'be' });
-const both = (input, hold) => ({ input, pads: [1, 2], ...(hold && { hold }) });
 /** Two controllers at the choice of fighter: Axel and Skate. `downs` picks the line on the menu. */
 const two = (downs) => `500 2*(6:start 200) 6:start 200 ${'6:down 60 '.repeat(downs)}6:start 200 6:start 100`;
 
 const solo = (id, title, stage) => ({
   ...streets, id: `sor2-${id}`, group: 'Streets of Rage 2', title, goal: GOAL,
   setup: ['500 2*(6:start 200) 6:start 200 6:start 200', { input: '6:start 420', hold: { fd0f: stage } }],
-  score: points('ef95'), lives: byte('ef83'),
+  score: bcd('ef95'), lives: byte('ef83'),
 });
 const team = (id, title, stage) => ({
   ...streets, id: `sor2-${id}-team`, group: 'Streets of Rage 2: Team', title, goal: GOAL, pads: 2, pairs: true,
   setup: [two(1), { input: '6:right 40 6:start 400', pads: [2], hold: { fd0f: stage } }],
   seats: [
-    { pad: 1, name: 'Axel', score: points('ef95'), dead: { ...byte('ef83'), in: [0] } },
-    { pad: 2, name: 'Skate', score: points('f095'), dead: { ...byte('f083'), in: [0] } },
+    { pad: 1, name: 'Axel', score: bcd('ef95'), dead: zero('ef83') },
+    { pad: 2, name: 'Skate', score: bcd('f095'), dead: zero('f083') },
   ],
 });
 /** Health is two bytes, and dips below zero on the last blow. */

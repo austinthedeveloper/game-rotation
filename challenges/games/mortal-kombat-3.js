@@ -1,5 +1,5 @@
 // Mortal Kombat 3
-import { tap } from '../helpers.js';
+import { tap, zero } from '../helpers.js';
 
 /** No score here either: damage pays, a knockout pays a bonus and restarts the fight. `right` is steps from Shang Tsung. */
 const mk3 = (id, title, right) => ({
@@ -7,8 +7,8 @@ const mk3 = (id, title, right) => ({
   goal: 'Damage scores. Knock them out for a bonus',
   setup: [`${tap(8, 'start', 144)} 300 ${'6:right 40 '.repeat(right)}6:y 300 6:right 60 6:y 1100 ${tap(2, 'start', 60)} 200`],
   damage: { addrs: ['37f6'], scale: 10 },
-  dead: { addr: '3634', size: 1, in: [0] },
-  win: { addr: '37f6', size: 1, in: [0] },
+  dead: zero('3634'),
+  win: zero('37f6'),
   winBonus: 1000,
 });
 
@@ -16,7 +16,7 @@ const mk3 = (id, title, right) => ({
 const versus = (id, [name1, right], [name2, left]) => {
   const [hp1, hp2] = ['3634', '37f6'];
   const seat = (pad, name, own, theirs) => ({
-    pad, name, damage: { addrs: [theirs], scale: 10 }, dead: { addr: own, size: 1, in: [0] }, win: { addr: theirs, size: 1, in: [0] },
+    pad, name, damage: { addrs: [theirs], scale: 10 }, dead: zero(own), win: zero(theirs),
   });
   return {
     id: `versus-${id}`, rom: '58e4e1259a86faaadbc982176e569cb2038dbac5', block: ['start'], group: 'Mortal Kombat 3: Versus',

@@ -1,10 +1,10 @@
 // Altered Beast. The round is one byte, held while the game starts. So is each player's form: 0 is a plain fighter and 3 to 6
 // are the beasts. It has to be set before they appear, which is when the game loads the body.
-import { byte } from '../helpers.js';
+import { bcd, byte, genesis, zero } from '../helpers.js';
 
-const score = (addr) => ({ addr, size: 2, format: 'bcd', order: 'be', scale: 100 });
+const score = (addr) => bcd(addr, 2, 100);
 const beast = {
-  system: 'genesis', rom: '38945360d824d2fb9535b4fd7f25b9aa9b32f019', block: ['start'], buttons: { b: 'a', a: 'b' },
+  ...genesis('38945360d824d2fb9535b4fd7f25b9aa9b32f019', { b: 'a', a: 'b' }),
   goal: 'You start as the beast! Y and A attack, B jumps', bot: { move: 'right left left right none', press: 'y y a b' },
 };
 const [WOLF, TIGER, BEAR, DRAGON] = [3, 4, 5, 6];
@@ -19,7 +19,7 @@ const solo = (id, title, round, form) => ({
   score: score('b123'), lives: byte('b120'),
 });
 const team = (id, title, round, form, colors) => {
-  const seat = (pad, name, total, lives) => ({ pad, name, score: score(total), dead: { ...byte(lives), in: [0] } });
+  const seat = (pad, name, total, lives) => ({ pad, name, score: score(total), dead: zero(lives) });
   return {
     ...beast, id: `beast-${id}-team`, group: 'Altered Beast: Team', title, pads: 2, pairs: true,
     setup: start(round, form, [1, 2]),

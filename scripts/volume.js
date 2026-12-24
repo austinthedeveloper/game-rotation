@@ -2,9 +2,7 @@
 // Run it after adding a game. Only games you have the ROM for are measured, the rest keep their number.
 // node scripts/volume.js
 import fs from 'node:fs';
-import os from 'node:os';
-import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
-import { boot, challengesFor } from './lab.js';
+import { build, inParallel, isTool, levels, open } from './lab.js';
 import { volume as before } from '../challenges/volume.js';
 import { playerButtons } from '../public/js/challenge.js';
 import { computerPlayer, seeded } from '../public/js/bot.js';
@@ -12,40 +10,29 @@ import { computerPlayer, seeded } from '../public/js/bot.js';
 const LEVELS = 4; // per game, spread over its list
 const SECONDS = 20;
 
-/** Average loudness (RMS) and highest peak while a bot plays, from 0 to 1. */
-async function measure(rom) {
-  const { library, list, fileOf } = challengesFor();
-  const levels = list.filter((c) => c.rom === rom && fs.existsSync(library.stateFile(c)));
-  const step = Math.max(1, levels.length / LEVELS);
+/** Average loudness (RMS) and highest peak over some levels of one game while a bot plays, from 0 to 1. */
+export async function run(jobs) {
   let sum = 0, count = 0, peak = 0;
-  for (let i = 0; i < levels.length; i += step) {
-    const c = levels[Math.floor(i)];
-    const emu = await boot(fileOf(c), c.pads);
-    emu.loadState(fs.readFileSync(library.stateFile(c)));
+  for (const job of jobs) {
+    const { emu } = await open(job);
     emu.skipVideo = true;
     emu.onAudio = (samples) => {
       for (const s of samples) { sum += s * s; peak = Math.max(peak, Math.abs(s)); }
       count += samples.length;
     };
-    const bot = computerPlayer({ ...c.bot, random: seeded(1) });
-    const pressed = playerButtons(c);
+    const bot = computerPlayer({ ...job.c.bot, random: seeded(1) });
+    const pressed = playerButtons(job.c);
     for (let f = 0; f < SECONDS * 60; f++) { emu.inputs[0] = pressed(bot()); emu.runFrame(); }
   }
-  return { rom, rms: Math.sqrt(sum / count) / 32768, peak: peak / 32768 };
+  return { rom: jobs[0].c.rom, rms: Math.sqrt(sum / count) / 32768, peak: peak / 32768 };
 }
 
-if (!isMainThread) {
-  for (const rom of workerData) parentPort.postMessage(await measure(rom));
-} else {
-  const { list } = challengesFor();
-  const names = new Map(list.map((c) => [c.rom, c.group]).reverse());
-  const roms = [...names.keys()];
-  const workers = Math.min(roms.length, Math.max(1, os.availableParallelism() - 2));
+if (isTool(import.meta.url)) {
+  const games = [...Map.groupBy(await build(levels()), (j) => j.c.rom).values()];
+  const names = new Map(games.map(([{ c }]) => [c.rom, c.group]));
+  const spread = games.map((list) => Array.from({ length: Math.min(LEVELS, list.length) }, (_, i) => list[Math.floor(i * Math.max(1, list.length / LEVELS))]));
   const found = [];
-  await Promise.all(Array.from({ length: workers }, (_, k) => new Promise((resolve, reject) => {
-    new Worker(new URL(import.meta.url), { workerData: roms.filter((_, i) => i % workers === k) })
-      .on('message', (m) => found.push(m)).on('error', reject).on('exit', resolve);
-  })));
+  await inParallel(import.meta.url, spread, (r, [{ c }]) => { if (r.error) console.log(`${c.group}: ${r.error}`); else found.push(r); });
   const heard = found.filter((f) => f.rms > 0.001); // a game with no sound to speak of is left alone
   const middle = heard.map((f) => f.rms).sort((a, b) => a - b)[heard.length >> 1];
   const volume = { ...before };

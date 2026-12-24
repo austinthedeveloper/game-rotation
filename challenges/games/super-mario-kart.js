@@ -1,5 +1,5 @@
 // Super Mario Kart
-import { byte } from '../helpers.js';
+import { byte, zero } from '../helpers.js';
 
 const kart = { rom: '47e103d8398cf5b7cbb42b95df3a3c270691163b', firmware: 'dsp1b', block: ['start', 'select'], bot: { move: 'left right none none none', press: 'a none', always: 'b' } };
 const [MARIO, GHOST, DONUT, CHOCO, VANILLA, KOOPA, BOWSER, RAINBOW] = [2, 0, 4, 6, 8, 10, 12, 14]; // scenery
@@ -41,7 +41,7 @@ const battle = (course, title) => ({
     { input: '10', hold: Object.fromEntries(BALLOONS.map((addr) => [addr, 3])) }, // the game only fills these in at the first hit
   ],
   seats: PLAYERS.map((name, i) => ({
-    pad: i + 1, name, damage: { addrs: [BALLOONS[1 - i]], scale: 250 }, win: { ...byte(BALLOONS[1 - i]), in: [0] },
+    pad: i + 1, name, damage: { addrs: [BALLOONS[1 - i]], scale: 250 }, win: zero(BALLOONS[1 - i]),
   })),
 });
 

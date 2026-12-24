@@ -4,13 +4,8 @@ import { Console } from './console.js';
 import { readDevices, deviceName } from './input.js';
 import { SYSTEMS } from './systems.js';
 import { connectPhones } from './phones.js';
+import { $, el } from './dom.js';
 
-const $ = (id) => document.getElementById(id);
-const el = (tag, props = {}, ...children) => {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-};
 const LABELS = { ok: 'Ready', problem: 'Needs fixing', look: 'Worth a look', optional: 'Optional', busy: 'Working on it' };
 const EVERY = 3000;
 

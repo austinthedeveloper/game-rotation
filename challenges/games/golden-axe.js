@@ -1,18 +1,17 @@
 // Golden Axe 1 to 3. No score is shown, so hits pay: every enemy sits in its own slot of memory, a fixed distance apart.
-import { byte } from '../helpers.js';
+import { ACTION, both, byte, zero } from '../helpers.js';
 
 // Jump on B and attack on Y, as in the other brawlers here. Magic is on A and X.
-const axe = { system: 'genesis', block: ['start'], buttons: { b: 'a', y: 'b', a: 'y', x: 'y' } };
+const axe = { system: 'genesis', block: ['start'], buttons: ACTION };
 const GOAL = 'Every hit scores';
 const TEAM = 'Every hit scores for whoever is closest';
 const slots = (first, gap, count = 8) => Array.from({ length: count }, (_, i) => (parseInt(first, 16) + i * gap).toString(16));
-const both = (input, hold) => ({ input, pads: [1, 2], ...(hold && { hold }) });
 
 /** Two players on the same side, each paid for the hits they land. The stage restarts once somebody is out of lives. */
 const team = (names, xs, lives, damage, offset) => ({
   goal: TEAM, pads: 2, pairs: true,
   seats: names.map((name, i) => ({
-    pad: i + 1, name, dead: { ...byte(lives[i]), in: [0] }, damage: { ...damage, near: { own: xs[i], others: [xs[1 - i]], offset } },
+    pad: i + 1, name, dead: zero(lives[i]), damage: { ...damage, near: { own: xs[i], others: [xs[1 - i]], offset } },
   })),
 });
 // Golden Axe: whoever presses Start at the logo decides between one player and two

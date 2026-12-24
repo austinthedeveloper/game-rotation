@@ -1,5 +1,5 @@
 // Final Fight Guy
-import { tap } from '../helpers.js';
+import { byte, tap } from '../helpers.js';
 
 /**
  * `stage` and `area` are the game's own numbers. Stages 6 and 7 are the bonus rounds. Some areas (subway train and
@@ -12,7 +12,7 @@ const finalFight = (id, title, stage, area, goal, { haggar = false, winBonus = 5
     { input: '6:start 144 6:start 144 6:start 380', hold: { '8b': stage, '8c': area, '8f': haggar ? 1 : 0 } },
   ],
   score: { addr: '0c92', size: 6, format: 'digits', order: 'be' },
-  lives: { addr: '2456', size: 1 },
+  lives: byte('2456'),
   win: { addr: '008b', size: 1, not: [stage] },
   winBonus,
 });

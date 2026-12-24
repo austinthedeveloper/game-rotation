@@ -11,7 +11,7 @@ inputs and replayed on the user's own ROM, so nothing copyrighted is committed.
 Aim for about 3 to 8 varied levels per game, and a shared-screen version if the game has simultaneous multiplayer (not
 games where players take turns).
 
-Read first: the header of `challenges/index.js` (every field), the comments in `public/js/challenge.js` (scoring), and the
+Read first: the header of `challenges/index.js` (every field), `challenges/helpers.js` (shorthand: use it rather than spelling out addresses), the comments in `public/js/challenge.js` (scoring), and the
 file in `challenges/games/` closest to the new game:
 
 | Kind of game | Look at |
@@ -31,10 +31,10 @@ have been misleading.
 - `node scripts/roms.js`: ROM ids, and how many challenges each has.
 - `node scripts/explore.js '<json or file>'`: plays inputs, saves a contact sheet and memory. Options are in its header.
 - `node scripts/find.js <file.ram> 0=0 3=400 5=1200`: finds a number, given what tiles showed.
-- `node scripts/build.js <pattern> <sheet.png>`: builds starting points and shows each one.
-- `node scripts/check.js <folder> <pattern> [shard] [seconds]`: a bot plays with the real scoring.
-- `node scripts/finish.js <folder> <pattern> [shard] [seconds] [seed]`: proves a race can be finished.
-- `node scripts/controllers.js <pattern>`: checks that each player on a shared screen controls something, if need be after a Select tag.
+- `node scripts/build.js <pattern> <sheet.png>`: builds starting points and shows each one. A quick first look.
+- `node scripts/check.js <pattern> <folder>`: builds, has a bot play with the real scoring, and checks that each player on a shared
+  screen controls something, if need be after a Select tag. Without arguments it checks only what changed since last time.
+- `node scripts/finish.js <folder> <pattern> [seconds] [seed]`: proves a race can be finished.
 - `node scripts/volume.js`: measures how loud each game is. Rewrites `challenges/volume.js`.
 - `node scripts/pathfind.js`: plays deep into a level, for a mid-level start. The result goes in `challenges/recordings.js`.
 
@@ -61,23 +61,22 @@ Start, waits, taps Start eight more times, then runs right holding B. Holding a 
 7. **Measure the loudness** of a new game with `volume.js`. The tests insist on this too.
 8. **Verify**, all of it:
    - `build.js` with a sheet: every level starts where its title says, in control, not in a menu or mid-fall.
-   - `check.js`, about 40 seconds each, in 3 shards at once. Points should rise, and deaths should match what the sheet shows.
+   - `check.js`, which saves a sheet for each game. Points should rise, and deaths should match what the sheet shows.
      No points at all can just mean the bot is stuck, so confirm the score some other way.
-   - `controllers.js` for shared screens.
    - `npm test`.
    - Restart the server and try the level itself: http://localhost:4646/?level=<id> selects it under "Test one level".
-   - Open http://localhost:4646/?bots=2 (then 3 and 4) and play a match. The server only reads
+   - Open http://localhost:4646/?quick&bots=2 (then 3 and 4) and play a match: `?quick` makes it short and saves nothing. The server only reads
      challenges when it starts.
 9. **Update the README**: the built-in list, and the shared-screen list if there's a new one. Never commit a ROM, chip data or
    anything in `data/`.
 
 ## Genesis games
 
-- Set `system: 'genesis'` on every challenge.
+- Start each challenge with `...genesis(rom)` from `helpers.js`. It sets the system, blocks Start and puts jump on B and attack on Y.
 - Buttons go by SNES names everywhere, in setups too: `y`, `b`, `a` are the Genesis A, B, C. `buttons` swaps them for the player,
   so that jump is on B and attack on Y. Goals name the player's button, never "C".
 - Memory addresses are the last four digits of the usual ones: $FFFE20 is `fe20`.
-- Numbers are stored high byte first: `order: 'be'`, or `word()` from `helpers.js` for the common two-byte kind.
+- Numbers are stored high byte first: `order: 'be'`, or `word()`, `long()` and `bcd()` from `helpers.js` for the common kinds.
 - Never let a system name show up in a title or goal. Players shouldn't notice the console changing.
 
 ## Shared screens
@@ -88,7 +87,7 @@ Start, waits, taps Start eight more times, then runs right holding B. Holding a 
 - Teammates without scores of their own: `damage.near` pays whoever stands closest to the enemy that was hit.
 - Joining often takes a press from each controller: `{"input":"6:start 90","pads":[2]}`.
 - Make sure it's really the two-player mode. Donkey Kong Country looked right and scored both players while controller 2 did
-  nothing. In its Team mode player 2 waits for a Select tag. `controllers.js` tries that too before it complains.
+  nothing. In its Team mode player 2 waits for a Select tag. `check.js` tries that too before it complains.
 
 ## Races
 
@@ -97,7 +96,7 @@ builders at the end of `super-mario.js` and `sonic.js`.
 
 - It suits levels that run left to right and take a good player under about 50 seconds.
 - `finish.x` is the player's position. `finish.when` is a byte that says the level is over, or leave it out to use `to`.
-- Run `node scripts/finish.js <scratch> '^<id>-race$' 0/1 60`. It plays until it reaches the end and prints where that was, for `to`.
+- Run `node scripts/finish.js <scratch> '^<id>-race$' 60`. It plays until it reaches the end and prints where that was, for `to`.
   Only keep races it has finished. If it can't, try another seed or more time, a few levels at once.
 
 ## When something's off

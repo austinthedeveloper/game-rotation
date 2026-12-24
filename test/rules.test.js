@@ -486,6 +486,30 @@ test('one bad level does not condemn its game', () => {
   const down = (...ids) => votedDown(votes, ids.map((id) => ({ id })));
   assert.deepEqual([down('a'), down('a', 'c'), down('a', 'b', 'c'), down('c'), down('new')], [true, false, true, false, false]);
 });
+test('page scripts import what they use, and only what exists', () => {
+  const folder = new URL('../public/js/', import.meta.url);
+  const source = Object.fromEntries(fs.readdirSync(folder).map((f) => [f, fs.readFileSync(new URL(f, folder), 'utf8')]));
+  const Parser = (async () => {}).constructor; // reads code without running it
+  for (const [file, text] of Object.entries(source)) {
+    assert.doesNotThrow(() => new Parser(text.replace(/^import .*/gm, '').replace(/^export /gm, '')), file);
+    for (const [, names, from] of text.matchAll(/^import \{([^}]*)\} from '\.\/([^']+)';/gm)) {
+      assert.ok(from in source, `${file} imports ${from}`);
+      for (const name of names.split(',').map((n) => n.trim())) {
+        const found = source[from].split('\n').some((line) => /^export /.test(line) && line.match(/^export (?:async )?(?:function|const|let|class) ([\w$]+)/)?.[1] === name);
+        assert.ok(found, `${file} imports ${name}, which ${from} doesn't export`);
+      }
+    }
+  }
+  // functions from another file called without importing them: only running that very line would show it otherwise
+  const functions = Object.values(source).flatMap((text) => [...text.matchAll(/^export (?:async )?(?:function (\w+)|const (\w+) = (?:async )?\()/gm)].map((m) => m[1] ?? m[2]));
+  for (const [file, text] of Object.entries(source)) {
+    const code = text.replace(/\/\*[^]*?\*\/|(?<=^|\s)\/\/.*$/gm, '');
+    for (const name of functions) {
+      const known = new RegExp(`^import .*\\b${name}\\b|\\b(?:function|const|let) (?:\\{[^}]*)?\\b${name}\\b|^  ${name}\\(.*\\) \\{`, 'm').test(code);
+      assert.ok(known || !new RegExp(`(?:\\.\\.\\.|(?<![\\w.$#]))${name}\\(`).test(code), `${file} calls ${name} without importing it`);
+    }
+  }
+});
 test('letters turn both ways and wrap round', () => {
   assert.equal(turnLetter('AAA', 1, 1), 'ABA');
   assert.equal(turnLetter('AAA', 0, -1), '9AA');

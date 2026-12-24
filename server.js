@@ -16,7 +16,7 @@ const TYPES = {
   '.wasm': 'application/wasm', '.svg': 'image/svg+xml',
 };
 const library = new Library();
-const records = new Records(path.join(ROOT, 'data', 'records.json'));
+const records = new Records(process.env.RECORDS ?? path.join(ROOT, 'data', 'records.json'));
 const phones = new Phones(Number(process.env.PHONE_PORT) || PORT + 1);
 const LOCAL = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
 

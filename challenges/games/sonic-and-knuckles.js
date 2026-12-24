@@ -1,5 +1,5 @@
 // Sonic & Knuckles. Memory is laid out as in Sonic 3 (sonic.js), and new ground and rings pay here too.
-import { byte, word } from '../helpers.js';
+import { byte, long, word } from '../helpers.js';
 
 const zoneAndAct = word('fe10');
 const zone = (id, title, n) => ({
@@ -7,7 +7,7 @@ const zone = (id, title, n) => ({
   goal: 'Cover new ground, grab rings and bop enemies',
   bot: { move: 'right right right right right right left down', press: 'b b none none' },
   setup: ['500 6:start 200', { input: '6:start 400', hold: { fe10: n } }],
-  score: [{ addr: 'fe26', size: 4, order: 'be', scale: 10 }, { ...word('fe20'), scale: 10 }], maxGain: 10000,
+  score: [long('fe26', 10), { ...word('fe20'), scale: 10 }], maxGain: 10000,
   explore: { x: word('b010'), area: zoneAndAct, cell: 256, points: 50 }, dead: { ...byte('b005'), in: [6, 8] },
 });
 

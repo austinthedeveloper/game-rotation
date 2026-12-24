@@ -1,5 +1,5 @@
 // Super Ninja Boy
-import { tap } from '../helpers.js';
+import { tap, zero } from '../helpers.js';
 
 export default [
   {
@@ -12,7 +12,7 @@ export default [
     ],
     score: { addr: '103d', size: 1, scale: 200 }, // knockouts
     damage: { addrs: ['1347', '1351', '135b', '1365', '136f'], scale: 20 }, // enemy HP, 10 each
-    dead: { addr: '1333', size: 1, in: [0] }, // HP
+    dead: zero('1333'), // HP
     win: { addr: '104f', size: 1, in: [1] },
     winBonus: 500,
   },

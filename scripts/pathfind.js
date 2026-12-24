@@ -2,7 +2,7 @@
 // winning inputs as a setup script. Gives mid-level starting points without cheating the game.
 // node scripts/pathfind.js '{ rom, steps, lives, score, bias, choices: ["up","down",""], turbo: "y", seconds, seed, out, budget }'
 import fs from 'node:fs';
-import { boot, Sheet } from './lab.js';
+import { boot, Sheet, shot } from './lab.js';
 import { runSetup, readValue } from '../public/js/challenge.js';
 import { parseScript, BUTTONS } from '../public/js/emulator.js';
 
@@ -62,8 +62,8 @@ const check = await boot(o.rom);
 const sheet = new Sheet(8);
 runSetup(check, o.steps);
 let n = 0;
-if (steps.length) runSetup(check, [steps.join(' ')], () => { if (++n % 300 === 0) sheet.add(check); });
-sheet.add(check);
+if (steps.length) runSetup(check, [steps.join(' ')], () => { if (++n % 300 === 0) sheet.add(shot(check)); });
+sheet.add(shot(check));
 sheet.save(`${o.out}.png`);
 fs.writeFileSync(`${o.out}.txt`, steps.join(' '));
 const same = readValue(check.ram, o.score) === (path.at(-1).value ?? 0) && readValue(check.ram, o.lives) === startLives;

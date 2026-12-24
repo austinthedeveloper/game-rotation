@@ -16,7 +16,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { boot, ROOT, Sheet } from './lab.js';
+import { boot, ROOT, Sheet, shot } from './lab.js';
 import { computerPlayer, seeded } from '../public/js/bot.js';
 import { runSetup } from '../public/js/challenge.js';
 
@@ -44,7 +44,7 @@ const memory = [];
 let frame = 0;
 function snap() {
   const tile = memory.length;
-  sheet.add(emu);
+  sheet.add(shot(emu));
   memory.push(Buffer.from(emu.ram));
   if (watch.length) console.log(`tile ${tile}, frame ${frame}: ${watch.map((a) => `${a}=${emu.ram[parseInt(a, 16)].toString(16).padStart(2, '0')}`).join(' ')}`);
 }

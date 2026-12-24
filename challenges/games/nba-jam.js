@@ -1,19 +1,19 @@
 // NBA Jam
-import { tap } from '../helpers.js';
+import { byte, tap } from '../helpers.js';
 
 const nbaJam = (id, title, pickTeam) => ({
   id: `nbajam-${id}`, rom: '1405efa8183ff65b645f8453dcb40b6cad5ddc07', block: ['start'], group: 'NBA Jam', title,
   goal: 'Score as many points as you can',
   setup: [`${tap(13, 'start', 144)} 100 6:down 30 6:b 450 ${pickTeam} 6:a 200 6:start 200 6:start 660`],
-  score: { addr: '0ca9', size: 1 },
+  score: byte('0ca9'),
 });
 
 /**
  * Everyone on one court. `seats` says which controller each player holds and which team's points they earn.
  * The game numbers its players 1 and 2 on the left team, 3 and 4 on the right.
  */
-const LEFT = { score: { addr: '0ca9', size: 1 } };
-const RIGHT = { score: { addr: '0caf', size: 1 } };
+const LEFT = { score: byte('0ca9') };
+const RIGHT = { score: byte('0caf') };
 const court = (id, title, goal, seats, left, pickTeam, load = 842) => ({
   id: `court-${id}`, rom: '1405efa8183ff65b645f8453dcb40b6cad5ddc07', block: ['start'], group: 'NBA Jam: One Court',
   title: `${title}, ${left}`, goal, pads: 4,

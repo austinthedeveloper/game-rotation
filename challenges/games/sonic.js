@@ -1,11 +1,11 @@
 // Sonic the Hedgehog 1 to 3. The zone and act are two bytes, held while the game starts a level.
 // Enemies are few, so new ground and rings pay as well as the score on screen.
-import { byte, word } from '../helpers.js';
+import { both, byte, long, word, zero } from '../helpers.js';
 
 const GOAL = 'Cover new ground, grab rings and bop enemies';
 const sonic = { system: 'genesis', block: ['start'], bot: { move: 'right right right right right right left down', press: 'b b none none' } };
 const zoneAndAct = word('fe10');
-const score = (addr) => ({ addr, size: 4, order: 'be', scale: 10 });
+const score = (addr) => long(addr, 10);
 const rings = (addr) => ({ ...word(addr), scale: 10 });
 const ground = (x, area = zoneAndAct) => ({ x: word(x), area, cell: 256, points: 50 });
 const run = (x, state) => ({
@@ -36,7 +36,7 @@ const race = { ...sonic, pads: 2, pairs: true };
 /** Sonic 2's own race mode. `steps` picks the zone from its menu, a two by two grid. */
 const versus = (id, title, steps) => {
   const seat = (pad, name, x, total, ringCount, lives) => ({
-    pad, name, score: [score(total), rings(ringCount)], explore: ground(x), dead: { ...byte(lives), in: [0] },
+    pad, name, score: [score(total), rings(ringCount)], explore: ground(x), dead: zero(lives),
   });
   return {
     ...race, id: `sonic2versus-${id}`, rom: '9e1834a8b1fcffdbba206ce0d0c963c7ad52e463', group: 'Sonic the Hedgehog 2: Versus', title,
@@ -55,7 +55,7 @@ const competition = (id, title, zone) => {
     setup: [
       '700 6:down 40 6:start 240 6:start 200',
       { input: '6:start 120', pads: [2] },
-      { input: '6:start 60', pads: [1, 2] },
+      both('6:start 60'),
       { input: '120', hold: { fe10: zone, fe11: 0 } },
       '200',
     ],
