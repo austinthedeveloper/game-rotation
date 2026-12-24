@@ -74,11 +74,12 @@ export async function run(job) {
   return { ...result, idle: job.c.seats ? idlePlayers(job.c, emu, state) : [] };
 }
 
-const hash = (...parts) => parts.reduce((h, p) => h.update(p), crypto.createHash('sha1')).digest('hex');
+/** Ignores the kind of line endings, which Git may change when switching branches. */
+const hash = (...parts) => parts.reduce((h, p) => h.update(p.replaceAll('\r', '')), crypto.createHash('sha1')).digest('hex');
 /** Changes when anything does that could make a level play differently. */
 function fingerprints() {
   const engine = ['public/js/challenge.js', 'public/js/emulator.js', 'public/js/systems.js', 'public/js/bot.js', 'server/cores.js']
-    .map((f) => fs.readFileSync(path.join(ROOT, f)));
+    .map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8'));
   const rules = hash(...engine, String(play), String(idlePlayers), JSON.stringify([coreVersion, SECONDS]));
   const sorted = (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
   return ({ title, goal, group, difficulty, categories, volume, winText, ...plays }) => hash(rules, JSON.stringify(plays, sorted));
