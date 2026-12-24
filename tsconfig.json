@@ -16,5 +16,5 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["server.ts", "vite.config.ts", "server", "shared", "challenges", "scripts", "web/src", "test"]
+  "include": ["server.ts", "vite.config.ts", "vitest.config.ts", "server", "shared", "challenges", "scripts", "web/src", "test"]
 }

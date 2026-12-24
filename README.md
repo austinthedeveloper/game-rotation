@@ -148,6 +148,7 @@ covered in Earthworm Jim, Aladdin, World of Illusion, Dynamite Headdy and ToeJam
 | Phones as controllers | `phones.ts`, `socket.ts` |
 | **Tools for mapping a new game** | `scripts/` |
 | **Tests, one file per subject** | `test/` |
+| The pages, played in a browser with a made-up game and server | `test/pages/` |
 
 Built-in starting points are stored as controller inputs, and replayed on your own ROM to produce the save state.
 
@@ -160,7 +161,8 @@ in `web/` into `dist/` first. `shared/` is used by both sides.
 | `npm run dev` | The same for working on it: changes to the pages show up at once, and the server restarts when its own files or a level change. The phone page is the exception: restart to see changes to it |
 | `npm run typecheck` | Checks the types, including every field of every level |
 | `npm run lint` | Looks for likely mistakes with ESLint |
-| `npm test` | Checks the rules, in about a second |
+| `npm test` | Runs every test, in about 15 seconds: the rules, and the pages in a hidden Chrome or Edge |
+| `npm test -- --project rules` | Just the rules, in about a second |
 | `npm run check` | Plays the levels, see below |
 | `npm run tool scripts/<name>.ts` | Runs one of the tools |
 

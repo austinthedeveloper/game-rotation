@@ -29,7 +29,6 @@ export default defineConfig(
   {
     files: ['test/**'],
     rules: {
-      '@typescript-eslint/no-floating-promises': 'off', // test() returns one that the runner takes care of
       '@typescript-eslint/no-non-null-assertion': 'off', // a test may as well fail there
       '@typescript-eslint/prefer-nullish-coalescing': 'off',
     },

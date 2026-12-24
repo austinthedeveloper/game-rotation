@@ -1,9 +1,8 @@
-import test from 'node:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import assert from 'node:assert/strict';
+import { expect, test } from 'vitest';
 import challenges from '../challenges/index.ts';
 import { Library } from '../server/library.ts';
 import { readGame } from '../server/games.ts';
@@ -22,8 +21,8 @@ test('games are found in nested folders, once each', () => {
     add('snes/notes.txt', 'three');
     add('.trash/Gone.sfc', 'four');
     const found = new Library(games).roms();
-    assert.equal(found.length, 2);
-    assert.ok(found.some((r) => r.name === 'Deep'));
+    expect(found.length).toBe(2);
+    expect(found.some((r) => r.name === 'Deep')).toBe(true);
   } finally {
     fs.rmSync(games, { recursive: true });
   }
@@ -52,47 +51,46 @@ test('zipped games and old Genesis dumps are read into plain cartridges', () => 
     }
     for (const file of [save('a.md', cartridge), save('b.smd', smd), save('c.zip', zip('Game.bin', cartridge))]) {
       const game = readGame(file)!;
-      assert.equal(game.system, 'genesis');
-      assert.ok(cartridge.equals(game.bytes), file);
+      expect(game.system).toBe('genesis');
+      expect(cartridge.equals(game.bytes), file).toBe(true);
     }
-    assert.equal(readGame(save('d.zip', zip('Game.sfc', cartridge)))!.system, 'snes');
-    assert.equal(readGame(save('e.zip', zip('notes.txt', cartridge))), null);
-    assert.equal(readGame(save('f.bin', Buffer.alloc(2048))), null);
+    expect(readGame(save('d.zip', zip('Game.sfc', cartridge)))!.system).toBe('snes');
+    expect(readGame(save('e.zip', zip('notes.txt', cartridge)))).toBe(null);
+    expect(readGame(save('f.bin', Buffer.alloc(2048)))).toBe(null);
     const damaged = zip('Game.md', cartridge);
     damaged.writeUInt32LE(1, damaged.length - 22 - 7 - 46 + 16);
-    assert.throws(() => readGame(save('g.zip', damaged)), /damaged/);
+    expect(() => readGame(save('g.zip', damaged))).toThrow(/damaged/);
   } finally {
     fs.rmSync(folder, { recursive: true });
   }
 });
 
 test('setup says what is missing and when it is fine', () => {
-  assert.deepEqual(['v22.16.0', 'v24.0.0', 'v22.12.0', 'v20.19.0'].map((v) => checkNode(v).status), ['ok', 'ok', 'problem', 'problem']);
-  assert.equal(checkEmulators({ snes: '1', genesis: '1' }).status, 'ok');
-  assert.match(checkEmulators({ snes: '1', genesis: null }).found, /Genesis/);
+  expect(['v22.16.0', 'v24.0.0', 'v22.12.0', 'v20.19.0'].map((v) => checkNode(v).status)).toStrictEqual(['ok', 'ok', 'problem', 'problem']);
+  expect(checkEmulators({ snes: '1', genesis: '1' }).status).toBe('ok');
+  expect(checkEmulators({ snes: '1', genesis: null }).found).toMatch(/Genesis/);
 
   const kart = challenges.find((c) => c.firmware === 'dsp1b')!;
   const chip = (files: { name: string; size: number }[], roms = [{ id: kart.rom }]) => checkChips({ files, roms, folder: 'firmware' })[0];
-  assert.equal(chip([{ name: 'dsp1b.data.rom', size: 2048 }]).status, 'ok');
-  assert.equal(chip([{ name: 'dsp1b.rom', size: 8192 }]).status, 'ok');
-  assert.equal(chip([]).status, 'problem');
-  assert.equal(chip([], []).status, 'optional');
-  assert.match(chip([{ name: 'dsp1b.data.rom', size: 8192 }]).found, /should be 2,048/);
-  assert.match(chip([{ name: 'DSP1.bin', size: 2048 }]).found, /called dsp1b\.data\.rom/);
+  expect(chip([{ name: 'dsp1b.data.rom', size: 2048 }]).status).toBe('ok');
+  expect(chip([{ name: 'dsp1b.rom', size: 8192 }]).status).toBe('ok');
+  expect(chip([]).status).toBe('problem');
+  expect(chip([], []).status).toBe('optional');
+  expect(chip([{ name: 'dsp1b.data.rom', size: 8192 }]).found).toMatch(/should be 2,048/);
+  expect(chip([{ name: 'DSP1.bin', size: 2048 }]).found).toMatch(/called dsp1b\.data\.rom/);
 
   type Games = Parameters<typeof checkGames>[0];
   const games = (roms: Games['roms'], skipped: Games['skipped'] = []) => checkGames({ roms, challenges: [{ rom: 'a' }], skipped, folder: 'games' });
-  assert.equal(games([]).status, 'problem');
-  assert.equal(games([{ id: 'a', system: 'snes', name: 'A' }]).found, 'Found 1 SNES game');
-  assert.equal(games([{ id: 'b', system: 'snes', name: 'B' }]).list?.length, 1);
-  assert.equal(games([{ id: 'a', system: 'snes', name: 'A' }], [{ name: 'x.zip', problem: 'damaged zip file' }]).status, 'look');
+  expect(games([]).status).toBe('problem');
+  expect(games([{ id: 'a', system: 'snes', name: 'A' }]).found).toBe('Found 1 SNES game');
+  expect(games([{ id: 'b', system: 'snes', name: 'B' }]).list?.length).toBe(1);
+  expect(games([{ id: 'a', system: 'snes', name: 'A' }], [{ name: 'x.zip', problem: 'damaged zip file' }]).status).toBe('look');
 
-  assert.equal(checkSupported(challenges.map((c) => ({ id: c.rom }))).status, 'ok');
-  assert.equal(checkSupported([]).status, 'optional');
+  expect(checkSupported(challenges.map((c) => ({ id: c.rom }))).status).toBe('ok');
+  expect(checkSupported([]).status).toBe('optional');
   const level = (more: { ready?: boolean; error?: string; missing?: string }) => ({ group: 'Game', title: 'Level', ready: false, ...more });
-  assert.deepEqual([[], [{ ready: true }], [{ ready: false }], [{ error: 'x' }], [{ missing: 'dsp1b' }]].map((c) => checkLevels(c.map(level)).status),
-    ['optional', 'ok', 'busy', 'problem', 'optional']);
-  assert.deepEqual([checkLevels([level({})]), checkLevels([level({ ready: true }), level({})])].map((c) => c.playable), [false, true]);
+  expect([[], [{ ready: true }], [{ ready: false }], [{ error: 'x' }], [{ missing: 'dsp1b' }]].map((c) => checkLevels(c.map(level)).status)).toStrictEqual(['optional', 'ok', 'busy', 'problem', 'optional']);
+  expect([checkLevels([level({})]), checkLevels([level({ ready: true }), level({})])].map((c) => c.playable)).toStrictEqual([false, true]);
 });
 
 test('files that cannot be played are reported, not hidden', () => {
@@ -103,9 +101,9 @@ test('files that cannot be played are reported, not hidden', () => {
     fs.writeFileSync(path.join(games, 'broken.zip'), 'three');
     fs.writeFileSync(path.join(games, 'other.bin'), 'four');
     const library = new Library(games);
-    assert.equal(library.roms().length, 1);
-    assert.deepEqual(library.skipped().map((f) => f.name).sort(), ['broken.zip', 'other.bin', 'packed.7z']);
-    assert.ok(library.skipped().every((f) => f.problem));
+    expect(library.roms().length).toBe(1);
+    expect(library.skipped().map((f) => f.name).sort()).toStrictEqual(['broken.zip', 'other.bin', 'packed.7z']);
+    expect(library.skipped().every((f) => f.problem)).toBe(true);
   } finally {
     fs.rmSync(games, { recursive: true });
   }
