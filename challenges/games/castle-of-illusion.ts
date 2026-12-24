@@ -1,6 +1,6 @@
 // Castle of Illusion. Setting `f44f` finishes a level on the spot, so later ones are reached by walking from door to door.
 import { byte, genesis, long, word } from '../helpers.ts';
-import type { Level, ValueSpec } from '../../shared/types.ts';
+import type { Level, ValueSpec } from '../../shared/level.ts';
 
 const FINISH = { f44f: 1 };
 const X = word('f33c'); // where the player is

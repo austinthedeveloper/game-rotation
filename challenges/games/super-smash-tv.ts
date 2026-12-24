@@ -1,6 +1,6 @@
 // Super Smash TV. There is no way to start in a later room, so everyone begins in Arena 1.
 import { bcd, byte, zero } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 const smash = {
   system: 'genesis', rom: '0459f7c61f152fa0afa98d96ef9fbe4964641f34', block: ['start'], goal: 'Blast everything and grab the prizes. Each button aims differently',

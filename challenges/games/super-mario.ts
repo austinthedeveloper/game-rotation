@@ -1,6 +1,6 @@
 // Super Mario All-Stars + World
 import { byte } from '../helpers.ts';
-import type { Finish, Level } from '../../shared/types.ts';
+import type { Finish, Level } from '../../shared/level.ts';
 
 const allStars = 'd245e41a2b590f7d63666b0772cbddfb26f254a2';
 const toGameSelect = '220 6:start 200 6:start 200';
@@ -72,7 +72,7 @@ const levels: Level[] = [
 ];
 
 // Only levels that scripts/finish.ts has played to the end.
-const raceTo = (finish: Omit<Finish, 'to'>, lengths: Record<string, number>) => Object.entries(lengths).map(([id, to]) => race(levels.find((l) => l.id === id)!, to, finish));
+const raceTo = (finish: Omit<Finish, 'to'>, lengths: Record<string, number>) => levels.filter((l) => l.id in lengths).map((l) => race(l, lengths[l.id], finish));
 
 export default [
   ...levels,

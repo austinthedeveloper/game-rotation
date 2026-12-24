@@ -16,17 +16,17 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { boot, ROOT, Sheet, shot } from './lab.ts';
-import type { BotStyle, SetupStep } from '../shared/types.ts';
+import { boot, readOptions, ROOT } from './lab.ts';
+import { Sheet, shot } from './sheet.ts';
+import type { BotStyle, SetupStep } from '../shared/level.ts';
 import { computerPlayer, seeded } from '../shared/bot.ts';
 import { runSetup } from '../shared/challenge.ts';
 
-const arg = process.argv[2] ?? '';
 interface Options {
   rom?: string; out?: string; pads?: number; steps?: SetupStep[]; then?: SetupStep[]; every?: number; skip?: number;
   bot?: BotStyle & { seconds: number; pads?: number[]; seed?: number }; watch?: string[]; cols?: number;
 }
-const o = JSON.parse(arg.trim().startsWith('{') ? arg : fs.readFileSync(arg, 'utf8')) as Options;
+const o = readOptions<Options>(process.argv[2]);
 const { rom, out, pads = 1, steps = [], then = [], every = 60, skip = 0, bot, watch = [], cols = 6 } = o;
 if (!rom || !out) throw new Error('Needs at least "rom" and "out"');
 

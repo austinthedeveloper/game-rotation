@@ -5,7 +5,7 @@
 //   Also: 4=? (changed since the tile before), 4== (same as the tile before). These only work on single bytes.
 import fs from 'node:fs';
 import { findValue, readValue } from '../shared/challenge.ts';
-import type { ValueSpec } from '../shared/types.ts';
+import type { ValueSpec } from '../shared/level.ts';
 
 const [file, ...pairs] = process.argv.slice(2);
 const { size: SIZE } = JSON.parse(fs.readFileSync(`${file}.json`, 'utf8')) as { size: number };
@@ -16,7 +16,7 @@ const tile = (i: number) => {
   return ram;
 };
 const clues = pairs.map((p) => {
-  const [, i, want] = p.match(/^(\d+)=(\d+|\?|=)$/) ?? [];
+  const [, i, want] = /^(\d+)=(\d+|\?|=)$/.exec(p) ?? [];
   if (!want) throw new Error(`Bad clue "${p}"`);
   return { ram: tile(+i), before: /\d/.test(want) ? null : tile(+i - 1), want };
 });

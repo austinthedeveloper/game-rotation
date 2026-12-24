@@ -1,12 +1,13 @@
 // What goes on the card over the screens: standings, stickers, names and buttons, and how players work it.
-import type { Entry, Finish } from '../../shared/types.ts';
-import { STICKERS, type Award, type Sticker, type StickerId } from './awards.ts';
-import { scoreText } from '../../shared/challenge.ts';
-import { $, el } from './dom.ts';
-import { BIT } from '../../shared/buttons.ts';
-import { steer } from './menu.ts';
-import { COLORS, CONFIRM, isBot, party, presses, type Player } from './party.ts';
-import { places } from './rotation.ts';
+import { BIT } from '../../../shared/buttons.ts';
+import { scoreText } from '../../../shared/challenge.ts';
+import type { Entry } from '../../../shared/api.ts';
+import type { Finish } from '../../../shared/level.ts';
+import { steer } from '../devices/menu.ts';
+import { COLORS, CONFIRM, isBot, party, playerOn, presses, type Player } from '../party/party.ts';
+import { stickerFor, type Award, type Sticker } from '../rules/awards.ts';
+import { places } from '../rules/rotation.ts';
+import { $, el } from '../ui/dom.ts';
 
 /** A player's colour and number, the same everywhere they appear. No player means a computer filling a seat. */
 export function plate(i: number) {
@@ -18,7 +19,7 @@ export function plate(i: number) {
 /** One cell per round: who won it, the one being played, and those to come. */
 export function roundStrip(count: number, current = -1) {
   return el('ol', { className: 'strip', ariaLabel: 'Rounds so far' }, ...Array.from({ length: count }, (_, i) => {
-    const winners: number[] | undefined = party.history[i];
+    const winners = party.history.at(i);
     const cell = el('li', { className: i === current && !winners ? 'now' : '' });
     if (winners) {
       cell.className = 'done';
@@ -42,7 +43,6 @@ export function boardRows(challenge: { finish?: Finish }, entries: Entry[], mine
 }
 
 export function stickerIcon({ icon, name }: Sticker) { return el('span', { className: 'sticker', textContent: icon, title: name, ariaHidden: 'true' }); }
-const stickerFor = (id: StickerId) => STICKERS.find((s) => s.id === id)!;
 
 export function showCard(...children: (Node | string)[]) {
   $('card').className = 'card';
@@ -78,7 +78,7 @@ export function steerCard() {
   presses.reset();
   const timer = setInterval(() => {
     for (const [device, mask] of presses.poll()) {
-      if (!party.players.some((p) => p.device === device)) continue;
+      if (playerOn(device) < 0) continue;
       if (mask & BIT.start) $('card').querySelector<HTMLElement>('.primary')?.click();
       else steer($('card'), mask);
     }
@@ -121,7 +121,7 @@ export function board(heads: string[], rows: Row[]) {
   const top = el('div', { className: 'heads' }, ...['', '', ...heads].map((textContent) => el('span', { textContent })));
   const node = el('div', { className: 'board' }, top, list);
   node.style.setProperty('--cells', String(heads.length));
-  return node;
+  return { node, list };
 }
 
 /** Slides the rows of a board into a new order. `order` has the row numbers, best first. */
@@ -131,7 +131,7 @@ export function reorder(list: HTMLElement, order: number[], placeOf: (row: numbe
   list.append(...order.map((i) => rows[i]));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   rows.forEach((row, i) => {
-    row.querySelector('.place')!.textContent = String(placeOf(i));
+    row.querySelector('.place')?.replaceChildren(String(placeOf(i)));
     const moved = before[i] - row.getBoundingClientRect().top;
     if (moved && !still) row.animate([{ transform: `translateY(${moved}px)` }, { transform: 'none' }], { duration: 450, easing: 'ease-in-out' });
   });

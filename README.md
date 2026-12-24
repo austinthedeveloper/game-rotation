@@ -78,7 +78,7 @@ Scores and votes are saved in `data/records.json`, which is never committed.
 
 Rounds and matches hand out stickers, for things like a photo finish, a comeback or the most button presses. The **Sticker book** in the
 lobby shows them all. It's one book for everyone who plays in that browser, and computer players don't fill it. Testing one level
-doesn't earn any. The list and the rules are in `web/src/awards.ts`.
+doesn't earn any. The list and the rules are in `web/src/rules/awards.ts`.
 
 ## What's open to your network
 
@@ -119,23 +119,30 @@ covered in Earthworm Jim, Aladdin, World of Illusion, Dynamite Headdy and ToeJam
 
 | Part | Where |
 | --- | --- |
-| Emulators: snes9x and Genesis Plus GX libretro cores in WebAssembly, one of each per player | `shared/emulator.ts` |
-| What differs between consoles | `shared/systems.ts` |
-| Challenge format, and what the server and the pages tell each other | `shared/types.ts` |
-| Score reading, level setup | `shared/challenge.ts` |
-| Built-in challenges, their difficulty, categories and loudness | `challenges/` |
-| Rotation and points rules | `web/src/rotation.ts` |
-| Stickers, and where racers restart | `web/src/awards.ts`, `web/src/checkpoints.ts` |
-| Leaderboards, votes, and asking for initials | `server/records.ts`, `web/src/records.ts`, `web/src/namer.ts` |
-| Phones as controllers: what they connect to, their page, and the game's side | `server/phones.ts`, `web/src/phone.ts`, `web/src/phones.ts` |
-| Match flow | `web/src/game.ts`, and `round.ts` and `results.ts` beside it |
-| Lobby | `web/src/lobby.ts` |
-| Who's playing, shared by all of those | `web/src/party.ts` |
-| Cards, standings and other page pieces | `web/src/cards.ts`, `web/src/dom.ts` |
-| Shorthand for writing levels | `challenges/helpers.ts` |
-| Working the menus with a controller | `web/src/menu.ts` |
-| Local server, start-state builder | `server.ts`, `server/` |
-| Headless tools for mapping a new game | `scripts/` |
+| **Used by the server and the pages** | `shared/` |
+| Emulators: snes9x and Genesis Plus GX libretro cores in WebAssembly, one of each per player | `emulator.ts` |
+| What differs between consoles | `systems.ts` |
+| Level format | `level.ts` |
+| Score reading, level setup | `challenge.ts` |
+| Everything the pages can ask the server for, and the answers | `api.ts` |
+| **Levels** | `challenges/` |
+| Built-in challenges, one file per game | `games/` |
+| Their difficulty, categories and loudness | `difficulty.ts`, `categories.ts`, `volume.ts` |
+| Shorthand for writing them | `helpers.ts` |
+| **Pages** | `web/src/` |
+| One script per page | `game.ts`, `setup.ts`, `studio.ts`, `phone.ts` |
+| The lobby: seats, the list of games, leaderboards and stickers | `lobby/` |
+| A match: seating, briefing, the round itself, results | `match/` |
+| Rotation and points, stickers, and where racers restart | `rules/` |
+| Who's playing, their names and scores, and the lobby's settings | `party/` |
+| Controllers, phones, menus, sound and screens | `devices/` |
+| Page building, QR codes, calling the server | `ui/` |
+| **Server** | `server.ts`, `server/` |
+| Finding games, building starting points | `library.ts`, `games.ts`, `build-state.ts` |
+| Leaderboards and votes | `records.ts` |
+| Phones as controllers | `phones.ts`, `socket.ts` |
+| **Tools for mapping a new game** | `scripts/` |
+| **Tests, one file per subject** | `test/` |
 
 Built-in starting points are stored as controller inputs, and replayed on your own ROM to produce the save state.
 

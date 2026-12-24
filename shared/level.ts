@@ -1,4 +1,4 @@
-// The level format, and what the server and the pages tell each other.
+// The level format. What happens with it is in challenge.ts.
 import type { Button } from './buttons.ts';
 import type { SystemId } from './systems.ts';
 
@@ -103,6 +103,10 @@ export interface BotStyle { move?: string; press?: string; always?: string }
  */
 export type SetupStep = string | { input: string; hold?: Record<string, number>; pads?: number[] };
 
+/** Kinds of game, in the order the lobby lists them. */
+export const CATEGORIES = ['Multiplayer', 'Platformer', 'Racing', 'Race to the end', 'Fighting', 'Beat \'em up', 'Shooter', 'Sports', 'Adventure', 'Arcade', 'Party'] as const;
+export type Category = (typeof CATEGORIES)[number];
+
 /** What difficulty.ts rates levels as: easy, medium or hard. */
 export type Difficulty = 1 | 2 | 3;
 
@@ -141,71 +145,10 @@ export interface Level extends Scoring {
 /** A level with everything filled in. */
 export interface Challenge extends Level {
   system: SystemId;
-  categories: string[];
+  categories: Category[];
   difficulty: Difficulty;
   /** How much to turn the game up or down. Levels from the studio don't have one. */
   volume?: number;
-  /** Made in the studio. */
+  /** Made in the studio. Its starting point is saved with it, so it has no setup steps. */
   custom?: boolean;
 }
-
-/** A level as the pages know it. */
-export interface LevelInfo extends Omit<Challenge, 'setup'> {
-  /** Its starting point has been prepared. */
-  ready: boolean;
-  /** Chip data it's waiting for. */
-  missing?: string;
-  /** Why its starting point couldn't be prepared. */
-  error?: string;
-}
-
-/** A game the player has. `challenges` is how many levels there are for it. */
-export interface RomInfo { id: string; system: SystemId; name: string; challenges: number }
-
-/** The answer from /api/library. */
-export interface LibraryInfo { roms: RomInfo[]; challenges: LevelInfo[]; categories: string[] }
-
-/** A level saved in the studio. `state` is its starting point in base64. */
-export interface CustomLevel {
-  rom: string;
-  group: string;
-  title: string;
-  goal: string;
-  difficulty: number;
-  score?: ValueSpec;
-  lives?: ValueSpec;
-  state: string;
-}
-
-/** A place on a leaderboard. `at` is when it was set. */
-export interface Entry { id: string; name: string; score: number; at: number }
-export interface Votes { up: number; down: number }
-
-/** The answer from /api/records. Boards go by "level:seconds" and are sorted best first. Votes go by level. */
-export interface RecordsInfo { boards: Record<string, Entry[]>; votes: Record<string, Votes> }
-
-/** The answer from /api/phones. */
-export interface PhonesInfo { on: boolean; port: number; code: string; addresses: string[]; connected: number }
-
-export type Status = 'ok' | 'problem' | 'look' | 'optional' | 'busy';
-
-/** One thing the Setup page reports on. The status `look` means it works, but something is off. */
-export interface Check {
-  id: string;
-  title: string;
-  status: Status;
-  found: string;
-  list?: { name: string; note: string; bad?: boolean; missing?: boolean }[];
-  steps?: string[];
-  /** Tuck the list away until it's asked for. */
-  folded?: boolean;
-  /** For levels: whether there's anything to play yet. */
-  playable?: boolean;
-}
-
-/** Phone to phone server. */
-export interface FromPhone { mask?: number; ping?: number }
-/** Phone server to phone. `player` is -1 for someone who hasn't joined. */
-export interface ToPhone { sorry?: 'code' | 'full' | 'wait'; player?: number; pong?: number }
-/** Phone server to the game page, about the phone with a certain number. */
-export interface FromPhones { phone?: number; mask?: number; ping?: number; fresh?: boolean; gone?: number }

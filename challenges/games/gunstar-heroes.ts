@@ -1,6 +1,6 @@
 // Gunstar Heroes. The first four stages can be picked from the menu.
 import { bcd, both, genesis, word } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 const rom = '7721e302555f16e3242ad4a47ed87a1de1882122';
 // Jump on B and shoot on Y. A changes weapon.

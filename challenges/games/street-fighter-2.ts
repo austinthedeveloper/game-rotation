@@ -1,6 +1,6 @@
 // Street Fighter II
 import { tap } from '../helpers.ts';
-import type { Level, Scoring } from '../../shared/types.ts';
+import type { Level, Scoring } from '../../shared/level.ts';
 
 // Damage pays. HP reads 255 once someone is knocked out; the copy at x35 holds its last value instead, so it's safe to count.
 const FIGHT = 'Damage scores. Knock them out for a bonus';

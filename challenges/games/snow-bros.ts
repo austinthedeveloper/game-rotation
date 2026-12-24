@@ -1,6 +1,6 @@
 // Snow Bros. Fifty floors, each a single screen.
 import { bcd, byte, genesis, zero } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 const rom = '27caf554f48d2e3c9c6745f32dbff231eca66744';
 const snow = { ...genesis(rom, { b: 'a', y: 'b' }), goal: 'Cover them in snow, then roll them away' } satisfies Partial<Level>;

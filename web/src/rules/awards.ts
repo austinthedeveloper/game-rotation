@@ -21,6 +21,8 @@ export const STICKERS = [
   { id: 'sport', icon: '💛', name: 'Good sport', how: 'Finish a match without any other sticker' },
 ] as const satisfies Sticker[];
 export type StickerId = (typeof STICKERS)[number]['id'];
+export const stickerFor = (id: StickerId): Sticker => STICKERS.find((s) => s.id === id) ?? STICKERS[0];
+
 /** A sticker for a player, by their place in the list of players. */
 export interface Award { player: number; id: StickerId }
 

@@ -1,17 +1,20 @@
 // The Setup page. The server reports on files and installs (server/setup.ts); this adds the browser and controllers.
 import { BIT, type Button } from '../../shared/buttons.ts';
-import { Console } from './console.ts';
-import { readDevices, deviceName } from './input.ts';
+import type { Check, Status } from '../../shared/api.ts';
 import { SYSTEM_IDS } from '../../shared/systems.ts';
-import type { Check, Status } from '../../shared/types.ts';
-import { connectPhones } from './phones.ts';
-import { $, api, el, messageOf } from './dom.ts';
+import { Console } from './devices/console.ts';
+import { deviceName, kindOf, type Device } from './devices/device.ts';
+import { readDevices } from './devices/input.ts';
+import { connectPhones } from './devices/phones.ts';
+import { count, messageOf } from '../../shared/text.ts';
+import { get } from './ui/api.ts';
+import { $, el } from './ui/dom.ts';
 
 const LABELS: Record<Status, string> = { ok: 'Ready', problem: 'Needs fixing', look: 'Worth a look', optional: 'Optional', busy: 'Working on it' };
 const EVERY = 3000;
 
 /** Turns `code` and web addresses in a sentence into elements. */
-const rich = (text: string) => text.split(/(`[^`]+`|https?:\/\/\S+)/).filter(Boolean).map((part) => (part[0] === '`' ? el('code', { textContent: part.slice(1, -1) })
+const rich = (text: string) => text.split(/(`[^`]+`|https?:\/\/\S+)/).filter(Boolean).map((part) => (part.startsWith('`') ? el('code', { textContent: part.slice(1, -1) })
   : /^https?:/.test(part) ? el('a', { href: part, target: '_blank', rel: 'noreferrer', textContent: part.replace(/^https?:\/\//, '') }) : part));
 
 const shown = new Map<string, { node: HTMLElement; json: string; status: Status; playable?: boolean }>(); // by check id
@@ -35,19 +38,19 @@ function draw(check: Check) {
 
 let reachable = true;
 function summarize() {
-  const count = (status: Status) => [...shown.values()].filter((c) => c.status === status).length;
-  const problems = count('problem');
+  const having = (status: Status) => [...shown.values()].filter((c) => c.status === status).length;
+  const problems = having('problem');
   $('summary').classList.toggle('bad', Boolean(problems) || !reachable);
   $('summary').textContent = !reachable ? 'Can\'t reach the game server. In the project folder, run npm start.'
-    : problems ? `${problems} ${problems === 1 ? 'thing needs' : 'things need'} fixing before everything works.`
-    : !shown.get('levels')?.playable ? (count('busy') ? 'Getting things ready.' : 'Nothing to play yet: none of your games has levels.')
-    : count('busy') ? 'You can play now. Some things are still being prepared.'
+    : problems ? `${count(problems, 'thing needs', 'things need')} fixing before everything works.`
+    : !shown.get('levels')?.playable ? (having('busy') ? 'Getting things ready.' : 'Nothing to play yet: none of your games has levels.')
+    : having('busy') ? 'You can play now. Some things are still being prepared.'
     : 'You\'re ready to play.';
 }
 
 async function checkServer() {
   try {
-    const checks = await api<Check[]>('setup');
+    const checks = await get('setup');
     reachable = true;
     checks.forEach(draw);
   } catch {
@@ -77,10 +80,10 @@ async function checkBrowser() {
 const NAMES: Record<Button, string> = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', y: 'Y', b: 'B', x: 'X', a: 'A', l: 'L', r: 'R', select: 'Select', start: 'Start' };
 const SHOWN = Object.keys(NAMES) as Button[]; // in this order
 const testers = el('div', { id: 'testers' });
-const rows = new Map<string, ReturnType<typeof tester>>(); // by device id
+const rows = new Map<Device, ReturnType<typeof tester>>();
 let heldSince = 0;
 
-function tester(id: string, note: string) {
+function tester(id: Device, note: string) {
   const keys = SHOWN.map((button) => [BIT[button], el('span', { textContent: NAMES[button] })] as const);
   const node = el('div', { className: 'tester' }, el('strong', { textContent: deviceName(id) }), el('small', { textContent: note }), el('div', { className: 'keys' }, ...keys.map(([, k]) => k)));
   testers.append(node);
@@ -93,7 +96,7 @@ function drawControllers() {
   for (const [id, row] of rows) if (!devices.has(id)) { row.node.remove(); rows.delete(id); }
   for (const [id, mask] of devices) {
     const pad = pads.find((p) => `pad${p.index}` === id);
-    const row = rows.get(id) ?? tester(id, pad ? pad.id.replace(/\s*\(.*$/, '') : id.startsWith('phone') ? 'Connected over Wi-Fi' : 'Arrows, Z X A S for B A Y X, Q W for L R, Enter for Start, right Shift for Select');
+    const row = rows.get(id) ?? tester(id, pad ? pad.id.replace(/\s*\(.*$/, '') : kindOf(id) === 'phone' ? 'Connected over Wi-Fi' : 'Arrows, Z X A S for B A Y X, Q W for L R, Enter for Start, right Shift for Select');
     rows.set(id, row);
     for (const [bit, key] of row.keys) key.classList.toggle('on', Boolean(mask & bit));
   }

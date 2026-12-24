@@ -1,6 +1,6 @@
 // Super Empire Strikes Back
 import { byte, tap } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 /** Inputs that type a password on the game's letter grid, starting from B. Y enters a letter. */
 function typePassword(code: string) {

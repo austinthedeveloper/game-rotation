@@ -1,6 +1,6 @@
 // Earthworm Jim 1 and 2
 import { byte, tap, zero } from '../helpers.ts';
-import type { Explore, Level } from '../../shared/types.ts';
+import type { Explore, Level } from '../../shared/level.ts';
 
 // No score in either, so new ground pays.
 const EXPLORE = 'New ground pays, in any direction. Keep moving';

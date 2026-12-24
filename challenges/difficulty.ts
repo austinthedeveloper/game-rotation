@@ -1,6 +1,6 @@
 // How punishing each built-in challenge is for someone new to it: 1 easy, 2 medium, 3 hard.
 // These are judgement calls. Move an id to another list to re-rate it.
-import type { Difficulty } from '../shared/types.ts';
+import type { Difficulty } from '../shared/level.ts';
 
 /** An event in its versions for one to four players. */
 const wacky = (event: string) => [1, 2, 3, 4].map((n) => `wacky-${n}-${event}`).join(' ');

@@ -29,14 +29,3 @@ export function fillMenu(select: HTMLSelectElement, options: (HTMLOptionElement 
 }
 
 export const option = (value: string, textContent: string) => el('option', { value, textContent });
-
-/** Asks the game server for something, or tells it. Throws what it says if that didn't work. */
-export async function api<T>(what: string, method: 'GET' | 'POST' | 'DELETE' = 'GET', body?: unknown): Promise<T> {
-  const r = await fetch(`/api/${what}`, { method, ...(body !== undefined && { body: JSON.stringify(body) }) });
-  const answer = await r.json() as T & { error?: string };
-  if (!r.ok) throw new Error(answer.error);
-  return answer;
-}
-
-/** What an error says, whatever was thrown. */
-export const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));

@@ -1,6 +1,6 @@
 // Vectorman
 import { byte, genesis, long, word } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 const day = (id: string, title: string, n: number): Level => ({
   ...genesis('57a64d08028b539dc236a693d383f2e1269a5dd4'),

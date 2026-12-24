@@ -1,16 +1,17 @@
 // The game's end of the phone controllers: which are connected and what they're holding.
-import type { FromPhones, ToPhone } from '../../shared/types.ts';
+import type { ForPhone, FromPhones } from '../../../shared/api.ts';
+import type { Device } from './device.ts';
 
 const TAP = 50; // ms a press counts for at least, so a quick tap can't slip between two frames
 
 interface Phone { number: number; mask: number; since: Map<number, number> } // since: when each button went down
-type Changed = (id: string, here: boolean) => void;
-const phones = new Map<string, Phone>(); // by device id
+type Changed = (id: Device, here: boolean) => void;
+const phones = new Map<Device, Phone>();
 let socket: WebSocket | null = null;
 let onChange: Changed = () => {};
 let told = new Map<number, number>(); // what each phone was last told, so it's only told news
 
-const send = (message: ToPhone & { to: number }) => { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message)); };
+const send = (message: ForPhone) => { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message)); };
 
 /** Starts listening. `changed(id, here)` runs when a phone comes or goes. */
 export function connectPhones(changed: Changed) {
@@ -21,7 +22,7 @@ export function connectPhones(changed: Changed) {
     if (gone) { phones.delete(`phone${gone}`); told.delete(gone); return onChange(`phone${gone}`, false); }
     if (phone === undefined) return;
     if (ping !== undefined) return send({ to: phone, pong: ping });
-    const id = `phone${phone}`;
+    const id: Device = `phone${phone}`;
     const old: Phone = phones.get(id) ?? { number: phone, mask: 0, since: new Map() };
     for (let bit = 1; bit <= mask; bit <<= 1) if (mask & bit & ~old.mask) old.since.set(bit, performance.now());
     old.mask = mask;
@@ -47,7 +48,7 @@ export function readPhones() {
 }
 
 /** Tells each phone which player it is. `playerOf(id)` gives the index, or -1. */
-export function tellPhones(playerOf: (id: string) => number) {
+export function tellPhones(playerOf: (id: Device) => number) {
   for (const [id, { number }] of phones) {
     const player = playerOf(id);
     if (told.get(number) === player) continue;

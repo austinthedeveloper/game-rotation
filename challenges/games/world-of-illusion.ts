@@ -1,6 +1,6 @@
 // World of Illusion. There's no score, so new ground pays.
 import { byte, genesis, word, zero } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 const illusion = {
   ...genesis('adb0a2edebb6f978c3217075a2f29003a8b025c6'),

@@ -1,7 +1,7 @@
 // The gamepad page a phone opens. The phone server gives out this and what it imports, and nothing else of the game.
 import { BIT, isButton, type Button } from '../../shared/buttons.ts';
-import type { FromPhone, ToPhone } from '../../shared/types.ts';
-import { $ } from './dom.ts';
+import type { FromPhone, ToPhone } from '../../shared/api.ts';
+import { $ } from './ui/dom.ts';
 
 const COLORS = ['#f0483e', '#4f7bff', '#ffc527', '#32b66b']; // as in style.css
 

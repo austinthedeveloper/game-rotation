@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import builtIn from '../challenges/index.ts';
 import { SYSTEM_IDS, type SystemId } from '../shared/systems.ts';
-import type { Check, LevelInfo, PhonesInfo, RomInfo } from '../shared/types.ts';
+import type { Check, LevelInfo, PhonesInfo, RomInfo } from '../shared/api.ts';
+import { count } from '../shared/text.ts';
 import { FIRMWARE, coreVersion, type CoreVersions } from './cores.ts';
 import type { Library } from './library.ts';
 
@@ -12,7 +13,6 @@ const NODE = [22, 13]; // the first version that all the packages work with
 const NAMES: Record<SystemId, string> = { snes: 'SNES', genesis: 'Genesis' };
 /** Chip data by the name challenges use, with the size each version of the file has to be. */
 const CHIPS: Record<string, { name: string; files: Record<string, number> }> = { dsp1b: { name: 'DSP-1', files: { 'dsp1b.data.rom': 2048, 'dsp1b.rom': 8192 } } };
-const some = (n: number, word: string) => `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`;
 const baseName = (group: string) => group.split(': ')[0];
 
 export function checkNode(version: string): Check {
@@ -87,12 +87,12 @@ export function checkChips({ files, roms, folder }: { files: { name: string; siz
       id: `chip-${chip}`, title: `${name} chip data`,
       status: good ? 'ok' : needed ? 'problem' : wrongSize ? 'look' : 'optional',
       found: good ? `${good.name} is in place, for ${games}`
-        : wrongSize ? `${wrongSize.name} is ${some(wrongSize.size, 'byte')}, but it should be ${sizes[wrongSize.name].toLocaleString('en-US')}`
+        : wrongSize ? `${wrongSize.name} is ${count(wrongSize.size, 'byte')}, but it should be ${sizes[wrongSize.name].toLocaleString('en-US')}`
         : wrongName ? `${wrongName.name} is the right size, but it needs to be called ${names.find((n) => sizes[n] === wrongName.size)}`
         : `${needed ? 'Missing' : 'Not needed yet'}. Only ${games} uses it${others.length ? `. Found ${others.map((f) => f.name).join(', ')}, which isn't it` : ''}`,
       steps: [
         `${games} had an extra chip in the cartridge, and the emulator needs a copy of its data. You have to supply your own, dumped from a cartridge you own`,
-        `Put one of these in \`${folder}\`, named exactly like this: ${names.map((n) => `\`${n}\` (${some(sizes[n], 'byte')})`).join(' or ')}`,
+        `Put one of these in \`${folder}\`, named exactly like this: ${names.map((n) => `\`${n}\` (${count(sizes[n], 'byte')})`).join(' or ')}`,
         'If you replaced a file that was wrong, restart the game server too',
       ],
     };
@@ -121,7 +121,7 @@ export function checkPhones({ on, port, code, addresses, connected }: PhonesInfo
   return {
     id: 'phones', title: 'Phones as controllers', status: on && addresses.length ? 'ok' : 'optional',
     found: !addresses.length ? 'This computer isn\'t on a network, so phones can\'t reach it'
-      : on ? `On, at ${addresses[0]}:${port} with the code ${code}. ${some(connected, 'phone')} connected` : 'Off. For anyone without a controller',
+      : on ? `On, at ${addresses[0]}:${port} with the code ${code}. ${count(connected, 'phone')} connected` : 'Off. For anyone without a controller',
     steps: [
       'In the lobby, choose Use a phone, then scan the code with the phone\'s camera',
       'The phone has to be on the same Wi-Fi as this computer. Guest networks usually keep devices apart',
@@ -132,7 +132,7 @@ export function checkPhones({ on, port, code, addresses, connected }: PhonesInfo
   };
 }
 
-export function checkSetup(library: Library, phones: PhonesInfo) {
+export function checkSetup(library: Library, phones: PhonesInfo): Check[] {
   const { roms, challenges } = library.list();
   const files = !fs.existsSync(FIRMWARE) ? [] : fs.readdirSync(FIRMWARE, { withFileTypes: true })
     .filter((f) => f.isFile() && f.name !== 'README.md' && !f.name.startsWith('.'))

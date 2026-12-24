@@ -1,7 +1,7 @@
 // Altered Beast. The round is one byte, held while the game starts. So is each player's form: 0 is a plain fighter and 3 to 6
 // are the beasts. It has to be set before they appear, which is when the game loads the body.
 import { bcd, byte, genesis, zero } from '../helpers.ts';
-import type { Level, Seat, SetupStep } from '../../shared/types.ts';
+import type { Level, Seat, SetupStep } from '../../shared/level.ts';
 
 const score = (addr: string) => bcd(addr, 2, 100);
 const beast = {

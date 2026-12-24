@@ -1,6 +1,6 @@
 // A computer player that presses buttons at random. Not clever, but it moves, scores and dies like a beginner.
 import { BIT, isButton } from './buttons.ts';
-import type { BotStyle } from './types.ts';
+import type { BotStyle } from './level.ts';
 
 /**
  * Returns a function that gives the buttons held on each frame.

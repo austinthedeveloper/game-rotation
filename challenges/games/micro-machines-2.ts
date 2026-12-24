@@ -1,5 +1,5 @@
 // Micro Machines 2, all on one screen. Leaving everyone else behind, off the edge, wins the point.
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 const rom = 'cb5fb33212592809639b37c2babd72a7953fa102';
 const micro = {

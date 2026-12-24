@@ -1,6 +1,6 @@
 // Dashin' Desperadoes: two rivals on a split screen, racing to the same girl.
 import { bcd, both, genesis } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 const rom = '4b04d7f6fc731275d9fcf3b7566674d4987c2154';
 // Jump on B, bombs and tricks on Y, dash on A

@@ -1,8 +1,7 @@
-// What the tools share: games without a screen, contact sheets, and running over many levels at once.
+// What the tools share: games without a screen, and running over many levels at once.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { setTimeout } from 'node:timers/promises';
 import { isMainThread, Worker } from 'node:worker_threads';
@@ -10,8 +9,7 @@ import builtIn from '../challenges/index.ts';
 import { createEmulator, ROOT } from '../server/cores.ts';
 import { readGame, type Game } from '../server/games.ts';
 import { Library } from '../server/library.ts';
-import type { Emulator } from '../shared/emulator.ts';
-import type { Challenge } from '../shared/types.ts';
+import type { Challenge } from '../shared/level.ts';
 
 export { ROOT };
 
@@ -87,7 +85,7 @@ export const failed = (result: object): result is Failure => 'error' in result;
  * the jobs. A job that throws gives a result with an `error` and doesn't stop the others.
  */
 export async function inParallel<J, R>(url: string, jobs: J[], onResult: (result: R | Failure, job: J) => void) {
-  const results: { result?: R | Failure }[] = [];
+  const results = new Map<number, R | Failure>(); // the ones that are waiting for their turn
   let next = 0;
   let shown = 0;
   const threads = Math.min(jobs.length, Math.max(1, os.availableParallelism() - 2)); // leave some for whoever's at the computer
@@ -95,10 +93,10 @@ export async function inParallel<J, R>(url: string, jobs: J[], onResult: (result
     const worker = new Worker(new URL('./worker.ts', import.meta.url), { workerData: url });
     const give = () => { if (next < jobs.length) worker.postMessage({ i: next, job: jobs[next++] } satisfies Task<J>); else worker.postMessage(null); };
     worker.on('message', ({ i, result }: Answer<R>) => {
-      results[i] = { result };
-      for (; results[shown]; shown++) {
-        onResult(results[shown].result!, jobs[shown]);
-        results[shown] = {}; // screenshots are big
+      results.set(i, result);
+      for (let ready = results.get(shown); ready !== undefined; ready = results.get(++shown)) {
+        onResult(ready, jobs[shown]);
+        results.delete(shown); // screenshots are big
       }
       give();
     }).on('error', reject).on('exit', resolve);
@@ -106,75 +104,7 @@ export async function inParallel<J, R>(url: string, jobs: J[], onResult: (result
   })));
 }
 
-const TILE = 320; // the widest picture any console makes
-
-/** A screenshot for a Sheet. */
-export interface Shot { px: Uint32Array<ArrayBuffer>; width: number }
-
-export function shot(emu: Emulator): Shot {
-  const px = new Uint32Array(TILE * 224);
-  const sx = emu.width > 400 ? 2 : 1; // high-resolution screens are shown at half size
-  const sy = emu.height > 300 ? 2 : 1;
-  const width = Math.min(TILE, emu.width / sx);
-  for (let y = 0; y < Math.min(224, emu.height / sy); y++) {
-    for (let x = 0; x < width; x++) px[y * TILE + x] = emu.pixels[y * sy * emu.width + x * sx];
-  }
-  return { px, width };
-}
-
-/** Collects screenshots into one contact-sheet PNG. */
-export class Sheet {
-  readonly #columns: number;
-  readonly #shots: Uint32Array[] = [];
-  #width = 0;
-
-  constructor(columns = 6) { this.#columns = columns; }
-  add(...shots: Shot[]) {
-    for (const { px, width } of shots) { this.#shots.push(px); this.#width = Math.max(this.#width, width); }
-  }
-  save(file: string) {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    const cols = Math.min(this.#columns, this.#shots.length);
-    const w = cols * (this.#width + 4);
-    const h = Math.ceil(this.#shots.length / cols) * 228;
-    const raw = Buffer.alloc(h * (w * 3 + 1));
-    this.#shots.forEach((px, i) => {
-      const ox = (i % cols) * (this.#width + 4), oy = Math.floor(i / cols) * 228;
-      for (let y = 0; y < 224; y++) for (let x = 0; x < this.#width; x++) {
-        const c = px[y * TILE + x], o = (oy + y) * (w * 3 + 1) + 1 + (ox + x) * 3;
-        raw[o] = c & 255; raw[o + 1] = (c >> 8) & 255; raw[o + 2] = (c >> 16) & 255;
-      }
-    });
-    const chunk = (type: string, data: Buffer) => {
-      const body = Buffer.concat([Buffer.from(type), data]);
-      const out = Buffer.alloc(body.length + 8);
-      out.writeUInt32BE(data.length, 0); body.copy(out, 4); out.writeUInt32BE(zlib.crc32(body), body.length + 4);
-      return out;
-    };
-    const head = Buffer.alloc(13);
-    head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2;
-    fs.writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-      chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
-  }
-}
-
-/**
- * One contact sheet for each game, a row for each level: `add(id, shots)` in order, then `done()`. Each is saved once the next
- * game starts, named after the start of its ids. Without a folder it does nothing.
- */
-export function sheets(folder: string | undefined, columns: number, prefix = '') {
-  let game = '';
-  let sheet: Sheet | null = null;
-  const done = () => { if (sheet && folder) sheet.save(path.join(folder, `${prefix}${game}.png`)); sheet = null; };
-  return {
-    add(id: string, shots: Shot[]) {
-      if (!folder || !shots.length) return;
-      const now = id.split('-')[0];
-      if (sheet && now !== game) done();
-      game = now;
-      sheet ??= new Sheet(columns);
-      sheet.add(...shots);
-    },
-    done,
-  };
+/** A tool's options: a file with JSON in it, or the JSON itself. */
+export function readOptions<T>(arg = ''): T {
+  return JSON.parse(arg.trim().startsWith('{') ? arg : fs.readFileSync(arg, 'utf8')) as T;
 }

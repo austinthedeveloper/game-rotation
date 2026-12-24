@@ -1,6 +1,6 @@
 // Super Mario Kart
 import { byte, zero } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 const kart = { rom: '47e103d8398cf5b7cbb42b95df3a3c270691163b', firmware: 'dsp1b', block: ['start', 'select'], bot: { move: 'left right none none none', press: 'a none', always: 'b' } } satisfies Partial<Level>;
 const [MARIO, GHOST, DONUT, CHOCO, VANILLA, KOOPA, BOWSER, RAINBOW] = [2, 0, 4, 6, 8, 10, 12, 14]; // scenery

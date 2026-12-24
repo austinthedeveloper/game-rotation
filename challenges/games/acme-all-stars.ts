@@ -1,6 +1,6 @@
 // ACME All-Stars: soccer and basketball with the Tiny Toons, two teams of three.
 import { byte } from '../helpers.ts';
-import type { Level, ValueSpec } from '../../shared/types.ts';
+import type { Level, ValueSpec } from '../../shared/level.ts';
 
 const acme = {
   system: 'genesis', rom: 'd64736a69fca430fc6a84a60335add0c765feb71', block: ['start'],

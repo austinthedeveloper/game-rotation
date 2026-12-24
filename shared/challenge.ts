@@ -1,7 +1,7 @@
 // Challenge logic shared by the game, the studio and the server.
 import { BIT, BUTTONS } from './buttons.ts';
 import { parseScript, type Emulator } from './emulator.ts';
-import type { Damage, Explore, Finish, LapRace, Level, Rule, Scoring, SetupStep, ValueSpec } from './types.ts';
+import type { Damage, Explore, Finish, LapRace, Level, Rule, Scoring, SetupStep, ValueSpec } from './level.ts';
 
 const hex = (s: string) => parseInt(s, 16);
 /** For fields that take one thing or a list of them. */
@@ -74,7 +74,7 @@ export function findValue(ram: Uint8Array, value: number) {
         scan([...le].reverse(), (addr) => ({ addr, size, format: 'int', order: 'be', scale }));
       }
       if (s.length <= size * 2) {
-        const be = s.padStart(size * 2, '0').match(/../g)!.map(hex);
+        const be = (s.padStart(size * 2, '0').match(/../g) ?? []).map(hex);
         scan(be, (addr) => ({ addr, size, format: 'bcd', order: 'be', scale }));
         scan([...be].reverse(), (addr) => ({ addr, size, format: 'bcd', order: 'le', scale }));
       }

@@ -1,6 +1,6 @@
 // Sonic & Knuckles. Memory is laid out as in Sonic 3 (sonic.ts), and new ground and rings pay here too.
 import { byte, long, word } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 const zoneAndAct = word('fe10');
 const zone = (id: string, title: string, n: number): Level => ({

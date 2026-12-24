@@ -1,6 +1,6 @@
 // Dr. Robotnik's Mean Bean Machine
 import { byte, long } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 const rom = 'aa6b60103fa92bc95fcc824bf1675e411627c8d3';
 const beans = {

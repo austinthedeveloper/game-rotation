@@ -5,15 +5,14 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { Worker } from 'node:worker_threads';
 import builtIn from '../challenges/index.ts';
-import { CATEGORIES, categoriesOf } from '../challenges/categories.ts';
+import { categoriesOf } from '../challenges/categories.ts';
 import type { BuildJob } from './build-state.ts';
 import { ROOT, coreVersion, readFirmware } from './cores.ts';
 import { findGames, readGame } from './games.ts';
 import type { SystemId } from '../shared/systems.ts';
-import type { Challenge, CustomLevel, Difficulty, LevelInfo, LibraryInfo, ValueSpec } from '../shared/types.ts';
-
-/** What an error says, whatever was thrown. */
-export const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+import { messageOf } from '../shared/text.ts';
+import type { CustomLevel, LevelInfo, LibraryInfo, SavedLevel } from '../shared/api.ts';
+import type { Challenge, ValueSpec } from '../shared/level.ts';
 
 const GAMES = path.join(ROOT, 'games');
 export const STATES = path.join(ROOT, 'data', 'states');
@@ -81,12 +80,12 @@ export class Library {
     return [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  /** The levels made in the studio. */
   custom(): Challenge[] {
     return fs.readdirSync(CUSTOM).filter((f) => f.endsWith('.json')).flatMap((f) => {
       try {
-        const saved = JSON.parse(fs.readFileSync(path.join(CUSTOM, f), 'utf8')) as Challenge;
-        const challenge: Challenge = { ...saved, system: saved.system ?? 'snes', custom: true }; // early ones don't say
-        return [{ ...challenge, categories: categoriesOf(challenge) }];
+        const saved = JSON.parse(fs.readFileSync(path.join(CUSTOM, f), 'utf8')) as Omit<SavedLevel, 'system' | 'difficulty'> & Partial<SavedLevel>;
+        return [{ system: 'snes', difficulty: 2, ...saved, setup: [], custom: true, categories: categoriesOf(saved) }]; // early ones don't say the first two
       } catch (e) {
         console.warn(`Skipping unreadable challenge data/custom/${f}: ${messageOf(e)}`);
         return [];
@@ -121,7 +120,6 @@ export class Library {
     return {
       roms: roms.map(({ id, system, name }) => ({ id, system, name, challenges: challenges.filter((c) => c.rom === id).length })),
       challenges,
-      categories: [...CATEGORIES],
     };
   }
 
@@ -153,8 +151,9 @@ export class Library {
     return [...builtIn, ...this.custom()].find((c) => c.id === id);
   }
 
-  saveCustom(input: Partial<CustomLevel>, state: Buffer) {
-    const text = (v: string | undefined, max: number) => String(v ?? '').trim().slice(0, max);
+  saveCustom(input: Partial<CustomLevel>): SavedLevel {
+    const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+    const state = Buffer.from(input.state ?? '', 'base64');
     const rom = this.roms().find((r) => r.id === input.rom);
     if (!rom) throw new Error('Unknown ROM');
     const checkSpec = (s?: ValueSpec) => {
@@ -162,14 +161,14 @@ export class Library {
       if (!/^[0-9a-f]{1,5}$/i.test(s.addr) || !(s.size >= 1 && s.size <= 8)) throw new Error('Bad memory address');
       return s;
     };
-    const challenge: Omit<Challenge, 'setup' | 'categories'> = {
+    const challenge: SavedLevel = {
       id: `custom-${crypto.randomUUID()}`,
       rom: rom.id,
       system: rom.system,
       group: text(input.group, 60) || 'Custom',
       title: text(input.title, 60) || 'Untitled',
       goal: text(input.goal, 120),
-      difficulty: ([1, 2, 3] as Difficulty[]).find((d) => d === input.difficulty) ?? 2,
+      difficulty: ([1, 2, 3] as const).find((d) => d === input.difficulty) ?? 2,
       score: checkSpec(input.score),
       lives: checkSpec(input.lives),
     };

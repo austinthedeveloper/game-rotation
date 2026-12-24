@@ -1,13 +1,14 @@
 // Asks players for their initials, arcade style: by d-pad on a controller, or by typing.
-import { plate } from './cards.ts';
-import { $ } from './dom.ts';
-import { BIT } from '../../shared/buttons.ts';
-import { Presses } from './input.ts';
-import { party, presses, type Player } from './party.ts';
+import { BIT } from '../../../shared/buttons.ts';
+import type { Device } from '../devices/device.ts';
+import { Presses } from '../devices/input.ts';
+import { plate } from '../match/cards.ts';
+import { $ } from '../ui/dom.ts';
+import { numberOf, party, presses, type Player } from './party.ts';
 import { turnLetter } from './records.ts';
 
 /** Resolves to the name, or null if they'd rather not. `heading` is what to put above it. */
-function askName({ device, heading, name }: { device: string; heading: (Node | string)[]; name?: string }) {
+function askName({ device, heading, name }: { device: Device; heading: (Node | string)[]; name?: string }) {
   const dialog = $('namer', 'dialog');
   const input = $('namer-name', 'input');
   const pad = device !== 'keyboard';
@@ -46,14 +47,14 @@ function askName({ device, heading, name }: { device: string; heading: (Node | s
   });
 }
 
-export const names = new Map<string, string>(); // device -> the initials given on it, until the page is closed
+export const names = new Map<Device, string>(); // device -> the initials given on it, until the page is closed
 
 /** What to call a player on a leaderboard. */
-export const nameOf = (p: Player) => p.name ?? `P${party.players.indexOf(p) + 1}`;
+export const nameOf = (p: Player) => p.name ?? `P${numberOf(p) + 1}`;
 
 export async function ask(p: Player, heading: string) {
   party.naming = true;
-  const name = await askName({ device: p.device, heading: [plate(party.players.indexOf(p)), heading], name: p.name });
+  const name = await askName({ device: p.device, heading: [plate(numberOf(p)), heading], name: p.name });
   party.naming = false;
   presses.reset();
   if (name) { p.name = name; names.set(p.device, name); }

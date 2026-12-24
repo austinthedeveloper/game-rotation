@@ -1,6 +1,6 @@
 // Super Ninja Boy
 import { tap, zero } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 export default [
   {

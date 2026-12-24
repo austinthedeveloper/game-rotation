@@ -1,6 +1,6 @@
 // Sunset Riders. Later stages are reached by telling the game the one before is over.
 import { bcd, both, byte, genesis, zero } from '../helpers.ts';
-import type { Level, Seat, SetupStep } from '../../shared/types.ts';
+import type { Level, Seat, SetupStep } from '../../shared/level.ts';
 
 const rom = '4ac56c5e8b76db460add4d958fd77899f391a566';
 const sunset = genesis(rom);

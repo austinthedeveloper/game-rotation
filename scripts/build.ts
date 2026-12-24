@@ -3,7 +3,8 @@
 // npm run tool scripts/build.ts [id pattern] [out.png]
 import fs from 'node:fs';
 import path from 'node:path';
-import { build, failed, inParallel, isTool, levels, myLibrary, open, Sheet, shot, type Job, type Shot } from './lab.ts';
+import { build, failed, inParallel, isTool, levels, myLibrary, open, type Job } from './lab.ts';
+import { Sheet, shot, type Shot } from './sheet.ts';
 import builtIn from '../challenges/index.ts';
 import { STATES } from '../server/library.ts';
 

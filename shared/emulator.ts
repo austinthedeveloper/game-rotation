@@ -1,6 +1,6 @@
 // Minimal libretro host around the WASM emulator cores listed in systems.ts. Runs in browsers and Node.
 // One Emulator = one independent console: usually one per player, or one shared by up to five.
-import { BIT, isButton } from './buttons.ts';
+import { maskOf } from './buttons.ts';
 import { SYSTEMS, type System, type SystemId } from './systems.ts';
 
 /** The parts of an emulator core that we use. It's C compiled to WebAssembly, so pointers are plain numbers. */
@@ -11,7 +11,7 @@ export interface Core {
   HEAP32: Int32Array;
   HEAPU32: Uint32Array;
   FS: { writeFile(path: string, bytes: Uint8Array): void };
-  addFunction(run: (...args: number[]) => number | void, signature: string): number;
+  addFunction(run: (...args: number[]) => unknown, signature: string): number;
   lengthBytesUTF8(text: string): number;
   stringToUTF8(text: string, ptr: number, size: number): void;
   _malloc(size: number): number;
@@ -253,11 +253,6 @@ export function parseScript(text: string): [frames: number, mask: number][] {
     const [frames, buttons] = token.split(':');
     const count = Number(frames);
     if (!Number.isInteger(count) || count < 1) throw new Error(`Bad input script step "${token}"`);
-    let mask = 0;
-    for (const name of buttons ? buttons.split('+') : []) {
-      if (!isButton(name)) throw new Error(`Unknown button "${name}" in "${token}"`);
-      mask |= BIT[name];
-    }
-    return [count, mask];
+    return [count, maskOf(buttons)];
   });
 }

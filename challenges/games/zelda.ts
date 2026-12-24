@@ -1,6 +1,6 @@
 // Zelda: A Link to the Past
 import { tap, zero } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 /** There's no score in this game, so kills and rupees pay. The setup skips the intro and hands over the sword. */
 const zelda = (id: string, title: string, goal: string, pickStart: string, walk: string): Level => ({

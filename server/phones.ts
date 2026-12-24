@@ -8,7 +8,7 @@ import path from 'node:path';
 import type { Duplex } from 'node:stream';
 import { PAGES, TYPES } from './pages.ts';
 import { accept, type Link } from './socket.ts';
-import type { FromPhone, FromPhones, PhonesInfo, ToPhone } from '../shared/types.ts';
+import type { ForPhone, FromPhone, FromPhones, PhonesInfo, ToPhone } from '../shared/api.ts';
 
 const LETTERS = 'ACDEFHJKLMNPRTUVWXY'; // none that look alike
 const MOST = 8; // phones at once
@@ -24,8 +24,6 @@ export function addresses(interfaces: Interfaces = os.networkInterfaces()) {
 }
 
 interface Phone { link: Link<FromPhone, ToPhone>; number: number; mask: number; heard: number }
-/** From the game page: news for the phone with this number. */
-type ForPhone = ToPhone & { to: number };
 
 export class Phones {
   readonly code = Array.from({ length: 4 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join('');

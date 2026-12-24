@@ -1,6 +1,6 @@
 // Mega Bomberman's battles, for up to four. The computer plays any bomber without a player.
 import { zero } from '../helpers.ts';
-import type { Level, Scoring } from '../../shared/types.ts';
+import type { Level, Scoring } from '../../shared/level.ts';
 
 const rom = '01f76e2f719bdae5f21ff0e5a1ac1262c2def279';
 const ALIVE = ['a443', 'a483', 'a4c3', 'a503']; // 1 while each bomber is in

@@ -1,6 +1,6 @@
 // We're Back!
 import { byte, tap } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 const wereBack = (id: string, title: string, steps: number, goal = 'Knock out the baddies and grab the pickups'): Level => ({
   id: `wereback-${id}`, rom: '5dfed05ffbdf6565cbfc56becc0a2d432f1a027a', block: ['start', 'select'], group: "We're Back!", title, goal,

@@ -1,6 +1,6 @@
 // NBA Jam
 import { byte, tap } from '../helpers.ts';
-import type { Level, Seat } from '../../shared/types.ts';
+import type { Level, Seat } from '../../shared/level.ts';
 
 const nbaJam = (id: string, title: string, pickTeam: string): Level => ({
   id: `nbajam-${id}`, rom: '1405efa8183ff65b645f8453dcb40b6cad5ddc07', block: ['start'], group: 'NBA Jam', title,

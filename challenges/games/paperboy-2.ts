@@ -1,7 +1,7 @@
 // Paperboy 2
 import { byte, tap } from '../helpers.ts';
 import { paperboyFarSide } from '../recordings.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 /** The game keeps two counters, for deliveries and for vandalism. Both are read off the text on screen. */
 const paperboy = (id: string, title: string, goal: string, ride: string[]): Level => ({

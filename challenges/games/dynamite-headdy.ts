@@ -1,6 +1,6 @@
 // Dynamite Headdy. A code on the title menu opens a scene select. The score is hidden, so new ground pays.
 import { byte, genesis } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 /** `steps` counts from the opening scene along the scene select. */
 const scene = (number: string, act: string, steps: number): Level => ({

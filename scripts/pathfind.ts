@@ -2,11 +2,12 @@
 // winning inputs as a setup script. Gives mid-level starting points without cheating the game.
 // npm run tool scripts/pathfind.ts <a file holding json>, with the options below
 import fs from 'node:fs';
-import { boot, Sheet, shot } from './lab.ts';
+import { boot, readOptions } from './lab.ts';
+import { Sheet, shot } from './sheet.ts';
+import { seeded } from '../shared/bot.ts';
 import { runSetup, readValue } from '../shared/challenge.ts';
-import { BUTTONS } from '../shared/buttons.ts';
-import { parseScript } from '../shared/emulator.ts';
-import type { SetupStep, ValueSpec } from '../shared/types.ts';
+import { BIT, BUTTONS, maskOf } from '../shared/buttons.ts';
+import type { SetupStep, ValueSpec } from '../shared/level.ts';
 
 interface Options {
   rom: string;
@@ -25,19 +26,18 @@ interface Options {
   budget?: number;
   seed?: number;
 }
-const arg = process.argv[2] ?? '';
-const o = JSON.parse(arg.trim().startsWith('{') ? arg : fs.readFileSync(arg, 'utf8')) as Options;
-const mask = (b?: string) => (b ? parseScript(`1:${b}`)[0][1] : 0);
+const o = readOptions<Options>(process.argv[2]);
 const SEG = 60;
 const emu = await boot(o.rom);
 runSetup(emu, o.steps);
-let s = (o.seed ?? 1) * 7919;
-const rnd = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
+const random = seeded(o.seed ?? 1);
 interface Point { state: Uint8Array; inputs: number[]; value?: number }
-const path: Point[] = [{ state: emu.saveState(), inputs: [] }];
+const start: Point = { state: emu.saveState(), inputs: [] };
+const path = [start]; // never empty: the start stays
+const last = () => path.at(-1) ?? start;
 const startLives = readValue(emu.ram, o.lives);
-const choices = o.choices.map(mask);
-const t = Date.now();
+const choices = o.choices.map((c) => maskOf(c));
+const began = Date.now();
 const alive = () => readValue(emu.ram, o.lives) === startLives;
 
 function attempt(from: Point) {
@@ -45,8 +45,8 @@ function attempt(from: Point) {
   const inputs: number[] = [];
   let input = 0, left = 0;
   for (let f = 0; f < SEG; f++) {
-    if (left-- <= 0) { input = choices[Math.floor(rnd() * choices.length)]; left = 5 + Math.floor(rnd() * 25); }
-    const m = input | mask(o.bias) | (f % 8 < 4 ? mask(o.turbo) : 0);
+    if (left-- <= 0) { input = choices[Math.floor(random() * choices.length)]; left = 5 + Math.floor(random() * 25); }
+    const m = input | maskOf(o.bias) | (f % 8 < 4 ? maskOf(o.turbo) : 0);
     inputs.push(m);
     emu.input = m;
     emu.runFrame();
@@ -57,8 +57,8 @@ function attempt(from: Point) {
 
 let fails = 0;
 let furthest = 0;
-while (path.length <= o.seconds && Date.now() - t < (o.budget ?? 45) * 1000) {
-  const tries = [0, 1, 2].map(() => attempt(path.at(-1)!)).filter((p) => p !== null);
+while (path.length <= o.seconds && Date.now() - began < (o.budget ?? 45) * 1000) {
+  const tries = [0, 1, 2].map(() => attempt(last())).filter((p) => p !== null);
   if (tries.length) {
     path.push(tries.sort((a, b) => b.value - a.value)[0]);
     if (path.length > furthest) { furthest = path.length; fails = 0; }
@@ -75,7 +75,7 @@ const steps: string[] = [];
 for (let i = 0; i < flat.length;) {
   let j = i;
   while (j < flat.length && flat[j] === flat[i]) j++;
-  const names = BUTTONS.filter((_, b) => flat[i] & (1 << b)).join('+');
+  const names = BUTTONS.filter((name) => flat[i] & BIT[name]).join('+');
   steps.push(names ? `${j - i}:${names}` : `${j - i}`);
   i = j;
 }
@@ -87,6 +87,6 @@ if (steps.length) runSetup(check, [steps.join(' ')], () => { if (++n % 300 === 0
 sheet.add(shot(check));
 sheet.save(`${o.out}.png`);
 fs.writeFileSync(`${o.out}.txt`, steps.join(' '));
-const { value = 0 } = path.at(-1)!;
+const { value = 0 } = last();
 const same = readValue(check.ram, o.score) === value && readValue(check.ram, o.lives) === startLives;
 console.log(`${o.out.split('/').pop()}: reached ${path.length - 1}s, score ${value}, replay ${same ? 'matches' : 'DIVERGED'}`);

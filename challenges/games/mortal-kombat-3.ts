@@ -1,6 +1,6 @@
 // Mortal Kombat 3
 import { tap, zero } from '../helpers.ts';
-import type { Level, Seat } from '../../shared/types.ts';
+import type { Level, Seat } from '../../shared/level.ts';
 
 /** No score here either: damage pays, a knockout pays a bonus and restarts the fight. `right` is steps from Shang Tsung. */
 const mk3 = (id: string, title: string, right: number): Level => ({

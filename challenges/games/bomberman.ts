@@ -1,6 +1,6 @@
 // Super Bomberman
 import { byte, tap, zero } from '../helpers.ts';
-import type { Level, Scoring, ValueSpec } from '../../shared/types.ts';
+import type { Level, Scoring, ValueSpec } from '../../shared/level.ts';
 
 const bomberman = '5b99127cb3c60c5ebce11d9b91bd09914ebc53f2';
 const bomberScore = (addr: string): ValueSpec => ({ addr, size: 2, format: 'bcd', order: 'le' });

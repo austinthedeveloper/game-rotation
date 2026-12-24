@@ -1,6 +1,6 @@
 // ToeJam & Earl in Panic on Funkotron. Two players share the screen, and new ground pays: the game's own score barely moves.
 import { genesis, word, zero } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 const funk = {
   ...genesis('0ea0da09183eb01d030515beeb40c1427c6e1f07'), pads: 2,

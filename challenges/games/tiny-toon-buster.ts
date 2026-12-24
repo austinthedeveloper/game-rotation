@@ -1,6 +1,6 @@
 // Tiny Toon Adventures: Buster Busts Loose
 import { byte, tap } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 const buster = (id: string, title: string, stage: number, area: number): Level => ({
   id: `buster-${id}`, rom: '04bf92b242ba965c453b6eb13d522afb7db7996b', block: ['start', 'select'], group: 'Buster Busts Loose', title,

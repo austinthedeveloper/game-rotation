@@ -1,10 +1,9 @@
 // The leaderboards and the votes on games, kept in one file so every browser on this computer sees the same ones.
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Entry, RecordsInfo } from '../shared/types.ts';
+import { RACE_LENGTH, ROUND_LENGTHS, type Entry, type NewScore, type RecordsInfo } from '../shared/api.ts';
 
 const KEEP = 10; // places on each board
-const LENGTHS = [20, 45, 60, 90, 120]; // the round lengths there are, and how long a race can take
 
 export class Records {
   readonly data: RecordsInfo = { boards: {}, votes: {} };
@@ -31,8 +30,8 @@ export class Records {
   }
 
   /** Returns the board, and the id each score got on it, or null if it didn't make it. */
-  add(level: string, seconds: number, scores: Pick<Entry, 'name' | 'score'>[]) {
-    if (!LENGTHS.includes(seconds)) throw new Error('Unknown round length');
+  add(level: string, seconds: number, scores: NewScore[]) {
+    if (seconds !== RACE_LENGTH && !ROUND_LENGTHS.includes(seconds)) throw new Error('Unknown round length');
     const at = Date.now();
     const entries = scores.map(({ name, score }) => {
       if (!Number.isFinite(score) || score <= 0) throw new Error('A score has to be more than zero');

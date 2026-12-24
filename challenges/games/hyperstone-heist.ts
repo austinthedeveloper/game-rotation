@@ -1,6 +1,6 @@
 // Teenage Mutant Ninja Turtles: The Hyperstone Heist. The score counts enemies beaten.
 import { bcd, byte, genesis, zero } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 const rom = 'f440dfa689f65e782a150c1686ab90d7e5cc6355';
 const turtles = { ...genesis(rom), goal: 'Beat up as many Foot soldiers as you can' } satisfies Partial<Level>;

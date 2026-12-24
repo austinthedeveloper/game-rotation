@@ -1,19 +1,19 @@
 // Proves races can be finished: plays each one by trying inputs and rewinding, with the real rules, until it gets to the end.
 // npm run tool scripts/finish.ts <out folder> <id pattern> [seconds to try for] [seed]
 // Prints the position at the finish (what `finish.to` should be) and saves a contact sheet for each game, one row per race.
-import { build, failed, inParallel, isTool, levels, open, sheets, shot, type Job, type Shot } from './lab.ts';
+import { build, failed, inParallel, isTool, levels, open, type Job } from './lab.ts';
+import { sheets, shot, type Shot } from './sheet.ts';
 import { ScoreKeeper, playerButtons, readValue } from '../shared/challenge.ts';
-import { parseScript } from '../shared/emulator.ts';
+import { maskOf } from '../shared/buttons.ts';
 import { seeded } from '../shared/bot.ts';
 
 const ROW = 8; // screenshots
-const mask = (b: string) => (b ? parseScript(`1:${b}`)[0][1] : 0);
 // Where each game keeps how high up the player is, so that upper and lower routes both get explored.
 const HEIGHT: Record<string, string> = { 'smb1-': '0237', 'smw-': '0096', 'sonic1-': 'd00c', 'sonic2-': 'b00c' };
 const CELL = 48;
 // Signs that a life is already lost, long before the game takes it away.
 const DOOMED: Record<string, (ram: Uint8Array) => boolean> = { 'smb1-': (ram) => ram[0x0f] === 11 || ram[0xb5] > 1 || ram[0xc1] > 1 };
-const weighted = (odds: Record<string, number>) => Object.entries(odds).flatMap(([keys, n]) => Array<number>(n * 10).fill(mask(keys)));
+const weighted = (odds: Record<string, number>) => Object.entries(odds).flatMap(([keys, n]) => Array<number>(n * 10).fill(maskOf(keys)));
 /** The entry whose key the level's id starts with. */
 const forLevel = <T>(table: Record<string, T>, id: string): T | undefined => Object.entries(table).find(([start]) => id.startsWith(start))?.[1];
 

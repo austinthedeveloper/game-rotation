@@ -1,5 +1,5 @@
 // Lets a controller work the menus: the d-pad moves between controls, B or A presses the one in focus.
-import { BIT, type Button } from '../../shared/buttons.ts';
+import { BIT, type Button } from '../../../shared/buttons.ts';
 
 const CONTROLS = 'button, select, summary, a[href], input[type="checkbox"]';
 const WAYS: [button: Button, dx: number, dy: number][] = [['up', 0, -1], ['down', 0, 1], ['left', -1, 0], ['right', 1, 0]];

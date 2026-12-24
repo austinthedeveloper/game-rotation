@@ -1,6 +1,6 @@
 // Rocket Knight Adventures
 import { bcd, byte, word, zero } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 /** `place` counts the game's restart points, which run on through all its stages. */
 const start = (id: string, title: string, place: number): Level => ({

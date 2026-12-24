@@ -1,4 +1,4 @@
-// Emulators for the server and the tools. The browser's version is in web/src/console.ts.
+// Emulators for the server and the tools. The browser's version is in web/src/devices/console.ts.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

@@ -3,8 +3,9 @@ const SIZES = [[19, 7], [34, 10], [55, 15], [80, 20], [108, 26]]; // [data, corr
 
 const EXP: number[] = [];
 for (let i = 0, x = 1; i < 255; i++) { EXP.push(x); x <<= 1; if (x > 255) x ^= 0x11d; }
-const LOG = new Map(EXP.map((v, i) => [v, i]));
-const times = (a: number, b: number) => (a && b ? EXP[(LOG.get(a)! + LOG.get(b)!) % 255] : 0);
+const LOG: number[] = [];
+EXP.forEach((v, i) => { LOG[v] = i; });
+const times = (a: number, b: number) => (a && b ? EXP[(LOG[a] + LOG[b]) % 255] : 0);
 
 /** Reed-Solomon correction bytes. */
 function correction(data: number[], count: number) {
@@ -25,7 +26,7 @@ export function qr(text: string) {
   if (!version) throw new Error('Too long for a QR code');
   const [room, extra] = SIZES[version - 1];
   let bits = `0100${bytes.length.toString(2).padStart(8, '0')}${bytes.map((b) => b.toString(2).padStart(8, '0')).join('')}0000`;
-  const data = bits.match(/.{8}/g)!.map((b) => parseInt(b, 2));
+  const data = (bits.match(/.{8}/g) ?? []).map((b) => parseInt(b, 2));
   for (let pad = 0xec; data.length < room; pad ^= 0xec ^ 0x11) data.push(pad);
   bits = [...data, ...correction(data, extra)].map((b) => b.toString(2).padStart(8, '0')).join('');
 
@@ -53,7 +54,7 @@ export function qr(text: string) {
     if (right === 6) right--; // skip the dotted line
     for (let i = 0; i < size; i++) {
       const r = up ? size - 1 - i : i;
-      for (const c of [right, right - 1]) if (grid[r][c] === null) grid[r][c] = (bits[next++] === '1') !== ((r + c) % 2 === 0);
+      for (const c of [right, right - 1]) grid[r][c] ??= (bits[next++] === '1') !== ((r + c) % 2 === 0);
     }
   }
   return grid;

@@ -1,6 +1,6 @@
 // Tiny Toon Wacky Sports Challenge
 import { tap } from '../helpers.ts';
-import type { Level, ValueSpec } from '../../shared/types.ts';
+import type { Level, ValueSpec } from '../../shared/level.ts';
 
 /** `event` is its place in the hidden event menu. Characters nobody holds are played by the computer. */
 const wacky = (id: string, title: string, event: number, goal: string, people = 1): Level => {

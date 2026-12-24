@@ -1,6 +1,6 @@
 // Golden Axe 1 to 3. No score is shown, so hits pay: every enemy sits in its own slot of memory, a fixed distance apart.
 import { ACTION, both, byte, zero } from '../helpers.ts';
-import type { Damage, Level } from '../../shared/types.ts';
+import type { Damage, Level } from '../../shared/level.ts';
 
 // Jump on B and attack on Y, as in the other brawlers here. Magic is on A and X.
 const axe = { system: 'genesis', block: ['start'], buttons: ACTION } satisfies Partial<Level>;

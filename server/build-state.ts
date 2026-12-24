@@ -4,7 +4,7 @@ import { workerData } from 'node:worker_threads';
 import { runSetup } from '../shared/challenge.ts';
 import { createEmulator } from './cores.ts';
 import { readGame } from './games.ts';
-import type { SetupStep } from '../shared/types.ts';
+import type { SetupStep } from '../shared/level.ts';
 
 export interface BuildJob { romFile: string; stateFile: string; setup: SetupStep[]; pads?: number }
 

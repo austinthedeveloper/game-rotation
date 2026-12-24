@@ -1,6 +1,6 @@
 // Streets of Rage 2. Blaze, Axel and friends, two at once, and a duel.
 import { bcd, byte, genesis, zero } from '../helpers.ts';
-import type { Level, Rule, Seat } from '../../shared/types.ts';
+import type { Level, Rule, Seat } from '../../shared/level.ts';
 
 const rom = '8d084a52092e1f7def5afb70721f7611cea38c70';
 // Jump on B and attack on Y. The special, which costs health, is on A.

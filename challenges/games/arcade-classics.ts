@@ -1,6 +1,6 @@
 // Arcade Classics: Centipede, Missile Command and UltraPong
 import { byte } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 const classics = { system: 'genesis', rom: 'ec29aec7848dbcea6678adb4b31deba0a6ecf1e2', block: ['start'], group: 'Arcade Classics' } satisfies Partial<Level>;
 const MENU = '900 6:start 120 6:start 120 6:start 200';

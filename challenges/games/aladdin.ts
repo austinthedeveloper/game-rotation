@@ -1,6 +1,6 @@
 // Aladdin. Later levels come from the pause-screen code that skips a level. Few things score, so new ground pays.
 import { byte, genesis, word } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 const CODE = ['y', 'b', 'b', 'y', 'y', 'b', 'b', 'y'].map((key) => `6:${key} 14`).join(' ');
 const SKIP = `6:start 40 ${CODE} 60 6:start 700 6:start 400 6:start 400`;

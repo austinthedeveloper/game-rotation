@@ -2,15 +2,16 @@ import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ViteDevServer } from 'vite';
-import { Library, messageOf } from './server/library.ts';
+import { Library } from './server/library.ts';
 import { ROOT, coreFolder, coreVersion, readFirmware } from './server/cores.ts';
 import { readGame } from './server/games.ts';
 import { PAGES, TYPES } from './server/pages.ts';
 import { checkSetup } from './server/setup.ts';
 import { Phones } from './server/phones.ts';
 import { Records } from './server/records.ts';
-import { SYSTEMS, type SystemId } from './shared/systems.ts';
-import type { CustomLevel, Entry } from './shared/types.ts';
+import { SYSTEMS } from './shared/systems.ts';
+import { messageOf } from './shared/text.ts';
+import type { Getters, Posts } from './shared/api.ts';
 
 const PORT = Number(process.env.PORT) || 4646;
 /** For working on the pages: Vite serves them from their source, and changes show up at once. */
@@ -19,8 +20,44 @@ const library = new Library();
 const records = new Records(process.env.RECORDS ?? path.join(ROOT, 'data', 'records.json'));
 const phones = new Phones(Number(process.env.PHONE_PORT) || PORT + 1);
 const LOCAL = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
-const isSystem = (id: string): id is SystemId => Object.hasOwn(SYSTEMS, id);
+const isOneOf = <T extends object>(table: T, key: string): key is Extract<keyof T, string> => Object.hasOwn(table, key);
 let vite: ViteDevServer | undefined;
+
+/** Answers to GET /api/ and the name. */
+const getters: { [K in keyof Getters]: () => Getters[K] } = {
+  library: () => library.list(),
+  records: () => records.data,
+  setup: () => checkSetup(library, phones.info()),
+  phones: () => phones.info(),
+  firmware: () => Object.fromEntries(Object.entries(readFirmware()).map(([name, bytes]) => [name, bytes.toString('base64')])),
+};
+
+/** Answers to POST /api/ and the name. Any part of the body could be missing. */
+const posts: { [K in keyof Posts]: (body: Partial<Posts[K]['body']>) => Posts[K]['answer'] | Promise<Posts[K]['answer']> } = {
+  scores({ level = '', seconds = 0, scores = [] }) {
+    checkLevel(level);
+    const { added } = records.add(level, seconds, scores);
+    return { added, records: records.data };
+  },
+  names({ ids = [], name = '' }) {
+    records.rename(ids, name);
+    return { records: records.data };
+  },
+  votes({ level = '', up = 0, down = 0 }) {
+    checkLevel(level);
+    records.vote(level, up, down);
+    return { records: records.data };
+  },
+  async phones({ on = false }) {
+    if (on) await phones.open(); else phones.close();
+    return phones.info();
+  },
+  custom: (level) => library.saveCustom(level),
+};
+
+function checkLevel(id: string) {
+  if (!library.find(id)) throw new Error('No such level');
+}
 
 function sendBytes(res: ServerResponse, status: number, data: string | Buffer, type = 'application/octet-stream') {
   res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
@@ -36,14 +73,14 @@ function sendFile(res: ServerResponse, base: string, rel: string) {
   sendBytes(res, 200, fs.readFileSync(file), TYPES[path.extname(file)]);
 }
 
-async function readBody<T>(req: IncomingMessage, limit = 4 * 1024 * 1024): Promise<Partial<T>> {
+async function readBody(req: IncomingMessage, limit = 4 * 1024 * 1024): Promise<unknown> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const c of req as AsyncIterable<Buffer>) {
     if ((size += c.length) > limit) throw new Error('Request too large');
     chunks.push(c);
   }
-  return JSON.parse(Buffer.concat(chunks).toString()) as Partial<T>;
+  return JSON.parse(Buffer.concat(chunks).toString());
 }
 
 async function handle(req: IncomingMessage, res: ServerResponse) {
@@ -55,13 +92,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   const [, area, id = '', file = ''] = url.split('/');
 
   if (req.method === 'GET') {
-    if (url === '/api/library') return send(res, 200, library.list());
-    if (url === '/api/records') return send(res, 200, records.data);
-    if (url === '/api/setup') return send(res, 200, checkSetup(library, phones.info()));
-    if (url === '/api/phones') return send(res, 200, phones.info());
-    if (url === '/api/firmware') {
-      return send(res, 200, Object.fromEntries(Object.entries(readFirmware()).map(([name, bytes]) => [name, bytes.toString('base64')])));
-    }
+    if (area === 'api' && isOneOf(getters, id)) return send(res, 200, getters[id]());
     if (area === 'rom') {
       const rom = library.roms().find((r) => r.id === id);
       const game = rom && readGame(rom.file);
@@ -72,44 +103,19 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
       const state = challenge && library.stateFile(challenge);
       return state && fs.existsSync(state) ? sendBytes(res, 200, fs.readFileSync(state)) : send(res, 404, { error: 'Start state is not ready' });
     }
-    if (area === 'core' && isSystem(id)) return sendFile(res, coreFolder(id), file);
+    if (area === 'core' && isOneOf(SYSTEMS, id)) return sendFile(res, coreFolder(id), file);
     if (vite) return vite.middlewares(req, res);
     return sendFile(res, PAGES, url === '/' ? 'index.html' : url);
   }
-  if (req.method === 'POST' && url === '/api/custom') {
-    const { state = '', ...challenge } = await readBody<CustomLevel>(req);
-    return send(res, 201, library.saveCustom(challenge, Buffer.from(state, 'base64')));
+  if (req.method === 'POST' && area === 'api' && isOneOf(posts, id)) {
+    const answer = posts[id] as (body: unknown) => unknown; // each checks what it's given
+    return send(res, 200, await answer(await readBody(req)));
   }
-  if (req.method === 'POST' && url === '/api/scores') {
-    const { level = '', seconds = 0, scores = [] } = await readBody<{ level: string; seconds: number; scores: Pick<Entry, 'name' | 'score'>[] }>(req);
-    checkLevel(level);
-    const { added } = records.add(level, seconds, scores);
-    return send(res, 200, { added, records: records.data });
-  }
-  if (req.method === 'POST' && url === '/api/names') {
-    const { ids = [], name = '' } = await readBody<{ ids: string[]; name: string }>(req);
-    records.rename(ids, name);
-    return send(res, 200, { records: records.data });
-  }
-  if (req.method === 'POST' && url === '/api/votes') {
-    const { level = '', up = 0, down = 0 } = await readBody<{ level: string; up: number; down: number }>(req);
-    checkLevel(level);
-    records.vote(level, up, down);
-    return send(res, 200, { records: records.data });
-  }
-  if (req.method === 'POST' && url === '/api/phones') {
-    if ((await readBody<{ on: boolean }>(req)).on) await phones.open(); else phones.close();
-    return send(res, 200, phones.info());
-  }
-  if (req.method === 'DELETE' && url.startsWith('/api/custom/')) {
-    library.deleteCustom(url.slice('/api/custom/'.length));
+  if (req.method === 'DELETE' && area === 'api' && id === 'custom') {
+    library.deleteCustom(file);
     return send(res, 200, { ok: true });
   }
   send(res, 405, { error: 'Method not allowed' });
-}
-
-function checkLevel(id: string) {
-  if (!library.find(id)) throw new Error('No such level');
 }
 
 const server = http.createServer((req, res) => {

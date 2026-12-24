@@ -1,6 +1,6 @@
 // Ristar. The game's own password ILOVEU opens a round select.
 import { byte, genesis, long, word } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 const letters = 'down right a right right right a down left left left left a down a down right right right right a down down right right a down a';
 const password = letters.split(' ').map((key) => (key === 'a' ? '6:a 20' : `6:${key} 14`)).join(' ');

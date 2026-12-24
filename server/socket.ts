@@ -1,7 +1,7 @@
 // A small WebSocket server: text messages only, and short ones, which is all controllers need.
 import crypto from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
-import type { Socket } from 'node:net';
+import { Socket } from 'node:net';
 import type { Duplex } from 'node:stream';
 
 const LIMIT = 1024; // bytes in a message from outside
@@ -40,14 +40,15 @@ export interface Link<In, Out> {
 }
 
 /** Finishes the handshake for a request that wants a socket. Returns null if it was malformed. */
-export function accept<In, Out>(req: IncomingMessage, stream: Duplex): Link<In, Out> | null {
-  const socket = stream as Socket; // which it is, whatever its type says
+export function accept<In, Out>(req: IncomingMessage, socket: Duplex): Link<In, Out> | null {
   const key = req.headers['sec-websocket-key'];
   if (!key || !/websocket/i.test(req.headers.upgrade ?? '')) { socket.destroy(); return null; }
   const proof = crypto.createHash('sha1').update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64');
   socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${proof}\r\n\r\n`);
-  socket.setNoDelay(true); // a button press shouldn't wait for company
-  socket.setTimeout(0);
+  if (socket instanceof Socket) {
+    socket.setNoDelay(true); // a button press shouldn't wait for company
+    socket.setTimeout(0);
+  }
   const link: Link<In, Out> = {
     onMessage: () => {},
     onClose: () => {},

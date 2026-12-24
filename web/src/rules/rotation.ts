@@ -1,5 +1,5 @@
 // Pure game rules: which challenge comes next, and how raw scores become round points.
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../../shared/level.ts';
 
 /** Picks `count` challenges. Games take turns before repeating; levels don't repeat until all are used. */
 export function buildRotation<C extends { group: string }>(challenges: C[], count: number, random = Math.random) {

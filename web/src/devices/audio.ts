@@ -74,7 +74,7 @@ export class Speaker {
       this.#gain = ctx.createGain();
       this.#gain.gain.value = this.#volume;
       this.#node.connect(this.#gain).connect(ctx.destination);
-    }).catch((e) => console.warn('No sound:', e));
+    }).catch((e: unknown) => console.warn('No sound:', e));
   }
   setVolume(v: number) { this.#volume = v; if (this.#gain) this.#gain.gain.value = v; }
   setRate(rate: number) { this.#rate = rate; this.#node?.port.postMessage(rate); }

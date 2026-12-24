@@ -1,5 +1,6 @@
 // Gamepads and keyboard, exposed as button bitmasks with SNES names.
-import { BIT, type Button } from '../../shared/buttons.ts';
+import { BIT, type Button } from '../../../shared/buttons.ts';
+import type { Device } from './device.ts';
 import { readPhones } from './phones.ts';
 
 // Standard-mapping gamepad button index -> SNES button, matched by physical position.
@@ -39,26 +40,22 @@ function readPad(pad: Gamepad) {
 
 /** Every connected device: Map of device id -> current button mask. */
 export function readDevices() {
-  const devices = new Map<string, number>([['keyboard', keyboard], ...readPhones()]);
+  const devices = new Map<Device, number>([['keyboard', keyboard], ...readPhones()]);
   for (const pad of navigator.getGamepads()) if (pad?.connected) devices.set(`pad${pad.index}`, readPad(pad));
   return devices;
-}
-
-export function deviceName(id: string) {
-  return id === 'keyboard' ? 'Keyboard' : id.startsWith('phone') ? `Phone ${id.slice(5)}` : `Controller ${Number(id.slice(3)) + 1}`;
 }
 
 const WAYS = BIT.up | BIT.down | BIT.left | BIT.right;
 
 /** Tracks which buttons were newly pressed since the last call. A direction that's held counts again and again. */
 export class Presses {
-  #last = new Map<string, number>();
-  #again = new Map<string, number>(); // device -> when its held direction next counts
+  #last = new Map<Device, number>();
+  #again = new Map<Device, number>(); // device -> when its held direction next counts
   /** Ignores everything held right now until it's let go. */
   reset() { this.#last = readDevices(); this.#again.clear(); }
   poll() {
     const devices = readDevices();
-    const pressed = new Map<string, number>();
+    const pressed = new Map<Device, number>();
     const now = performance.now();
     for (const [id, mask] of devices) {
       const last = this.#last.get(id) ?? mask;

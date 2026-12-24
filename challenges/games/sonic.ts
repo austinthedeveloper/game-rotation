@@ -1,7 +1,7 @@
 // Sonic the Hedgehog 1 to 3. The zone and act are two bytes, held while the game starts a level.
 // Enemies are few, so new ground and rings pay as well as the score on screen.
 import { both, byte, long, word, zero } from '../helpers.ts';
-import type { Level, Scoring, Seat } from '../../shared/types.ts';
+import type { Level, Scoring, Seat } from '../../shared/level.ts';
 
 const GOAL = 'Cover new ground, grab rings and bop enemies';
 const sonic = { system: 'genesis', block: ['start'], bot: { move: 'right right right right right right left down', press: 'b b none none' } } satisfies Partial<Level>;
@@ -67,7 +67,8 @@ const competition = (id: string, title: string, zone: number) => {
 /** The same act as a race to the signpost, `to` pixels along: 160 past where the camera stops. Only acts scripts/finish.ts has finished. */
 const dash = (act: Level, to: number): Level => {
   const { score, explore, maxGain, ...rest } = act;
-  return { ...rest, id: `${act.id}-race`, group: `${act.group}: Race`, goal: `First to the signpost wins. ${act.id.startsWith('sonic1') ? 'B jumps' : 'B jumps. Hold down and tap B to rev up'}`, finish: { x: explore!.x, to } };
+  if (!explore) throw new Error(`${act.id} doesn't say where the player is`);
+  return { ...rest, id: `${act.id}-race`, group: `${act.group}: Race`, goal: `First to the signpost wins. ${act.id.startsWith('sonic1') ? 'B jumps' : 'B jumps. Hold down and tap B to rev up'}`, finish: { x: explore.x, to } };
 };
 
 export default [

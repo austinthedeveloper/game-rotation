@@ -1,6 +1,6 @@
 // The leaderboards and votes, as the lobby and the results use them. The server keeps them: see server/records.ts.
-import type { Entry, RecordsInfo, Votes } from '../../shared/types.ts';
-import { api } from './dom.ts';
+import type { Entry, NewScore, RecordsInfo, Votes } from '../../../shared/api.ts';
+import { get, post } from '../ui/api.ts';
 
 type AllVotes = Record<string, Votes>;
 interface HasId { id: string }
@@ -31,20 +31,17 @@ export class Records {
   #data: RecordsInfo = { boards: {}, votes: {} };
   get votes() { return this.#data.votes; }
 
-  async #post<T>(what: string, body: unknown) {
-    const answer = await api<T & { records: RecordsInfo }>(what, 'POST', body);
-    this.#data = answer.records;
-    return answer;
-  }
-  async load() { this.#data = await api<RecordsInfo>('records'); }
+  async load() { this.#data = await get('records'); }
 
   /** Best first. Scores only compare with others from rounds just as long. */
   board(level: string, seconds: number): Entry[] { return this.#data.boards[`${level}:${seconds}`] ?? []; }
 
   /** Returns the id each score got on the board, or null if it didn't make it. */
-  async add(level: string, seconds: number, scores: Pick<Entry, 'name' | 'score'>[]) {
-    return (await this.#post<{ added: (string | null)[] }>('scores', { level, seconds, scores })).added;
+  async add(level: string, seconds: number, scores: NewScore[]) {
+    const { added, records } = await post('scores', { level, seconds, scores });
+    this.#data = records;
+    return added;
   }
-  rename(ids: string[], name: string) { return this.#post('names', { ids, name }); }
-  vote(level: string, up: number, down: number) { return this.#post('votes', { level, up, down }); }
+  async rename(ids: string[], name: string) { this.#data = (await post('names', { ids, name })).records; }
+  async vote(level: string, up: number, down: number) { this.#data = (await post('votes', { level, up, down })).records; }
 }

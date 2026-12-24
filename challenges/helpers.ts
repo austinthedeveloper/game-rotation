@@ -1,6 +1,6 @@
 // Shorthand shared by the game files.
 import type { Button } from '../shared/buttons.ts';
-import type { Level, Rule, SetupStep, ValueSpec } from '../shared/types.ts';
+import type { Level, Rule, SetupStep, ValueSpec } from '../shared/level.ts';
 
 /** Presses one button repeatedly: wait `gap` frames, tap, n times over. */
 export const tap = (n: number, button: Button, gap: number) => Array(n).fill(`${gap} 6:${button}`).join(' ');

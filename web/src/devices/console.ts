@@ -1,8 +1,9 @@
 // What a player sits at: a screen, a speaker, and an emulator for each console played so far.
-import { Emulator, type CreateCore, type Firmware } from '../../shared/emulator.ts';
-import { SYSTEMS, type SystemId } from '../../shared/systems.ts';
+import type { Problem } from '../../../shared/api.ts';
+import { Emulator, type CreateCore, type Firmware } from '../../../shared/emulator.ts';
+import { SYSTEMS, type SystemId } from '../../../shared/systems.ts';
+import { get } from '../ui/api.ts';
 import { Speaker } from './audio.ts';
-import { api } from './dom.ts';
 
 const cache = new Map<string, Promise<Uint8Array>>();
 function fetchBytes(url: string) {
@@ -10,7 +11,7 @@ function fetchBytes(url: string) {
   if (known) return known;
   const bytes = fetch(url).then(async (r) => {
     if (r.ok) return new Uint8Array(await r.arrayBuffer());
-    const { error } = await r.json().catch(() => ({})) as { error?: string };
+    const { error } = await r.json().catch(() => ({})) as Partial<Problem>;
     throw new Error(error ?? `Could not load ${url}`);
   });
   cache.set(url, bytes);
@@ -22,7 +23,7 @@ export const fetchState = (id: string) => fetchBytes(`/state/${id}`);
 
 /** Chip data from the firmware folder, for the few cartridges that need it. */
 let firmware: Promise<Firmware> | undefined;
-const fetchFirmware = () => (firmware ??= api<Record<string, string>>('firmware').then((files) => Object.fromEntries(
+const fetchFirmware = () => (firmware ??= get('firmware').then((files) => Object.fromEntries(
   Object.entries(files).map(([name, text]) => [name, Uint8Array.from(atob(text), (c) => c.charCodeAt(0))]),
 )));
 
@@ -37,7 +38,7 @@ async function createEmulator(system: SystemId) {
 export class Console {
   readonly canvas = document.createElement('canvas');
   readonly speaker = new Speaker();
-  readonly #ctx = this.canvas.getContext('2d', { alpha: false })!;
+  readonly #ctx = this.canvas.getContext('2d', { alpha: false });
   #image?: ImageData;
   readonly #emulators = new Map<SystemId, Emulator>(); // kept so switching is instant
   readonly #inserted = new Map<Emulator, string>(); // which game is in each
@@ -85,7 +86,7 @@ export class Console {
       this.canvas.height = height;
       this.#image = new ImageData(new Uint8ClampedArray(pixels.buffer, 0, width * height * 4), width, height);
     }
-    this.#ctx.putImageData(this.#image, 0, 0);
+    this.#ctx?.putImageData(this.#image, 0, 0);
   }
 
   /** Loads a state and shows its first frame without advancing the game. */

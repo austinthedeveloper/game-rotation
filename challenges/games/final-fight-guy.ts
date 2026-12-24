@@ -1,6 +1,6 @@
 // Final Fight Guy
 import { byte, tap } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 /**
  * `stage` and `area` are the game's own numbers. Stages 6 and 7 are the bonus rounds. Some areas (subway train and

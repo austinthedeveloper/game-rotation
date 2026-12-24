@@ -10,9 +10,10 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { build, failed, inParallel, isTool, levels, open, ROOT, sheets, shot, type Job, type Shot } from './lab.ts';
+import { build, failed, inParallel, isTool, levels, open, ROOT, type Job } from './lab.ts';
+import { sheets, shot, type Shot } from './sheet.ts';
 import type { Emulator } from '../shared/emulator.ts';
-import type { Challenge, Seat } from '../shared/types.ts';
+import type { Challenge, Seat } from '../shared/level.ts';
 import { ScoreKeeper, playerButtons, readValue, runSetup } from '../shared/challenge.ts';
 import { computerPlayer, seeded } from '../shared/bot.ts';
 import { coreVersion } from '../server/cores.ts';
@@ -81,7 +82,7 @@ export async function run(job: Job) {
 const hash = (...parts: string[]) => parts.reduce((h, p) => h.update(p.replaceAll('\r', '')), crypto.createHash('sha1')).digest('hex');
 /** Changes when anything does that could make a level play differently. */
 function fingerprints() {
-  const engine = ['shared/challenge.ts', 'shared/emulator.ts', 'shared/systems.ts', 'shared/bot.ts', 'server/cores.ts']
+  const engine = ['shared/buttons.ts', 'shared/challenge.ts', 'shared/emulator.ts', 'shared/systems.ts', 'shared/bot.ts', 'server/cores.ts']
     .map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8'));
   const rules = hash(...engine, String(play), String(idlePlayers), JSON.stringify([coreVersion, SECONDS]));
   const sorted = (_: string, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);

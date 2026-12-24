@@ -1,6 +1,6 @@
 // Sonic 3D Blast and Sonic Spinball
 import { byte, long, word } from '../helpers.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 /** Reached with the level select cheat. `down` is the zone's place in its list. */
 const blast = (id: string, title: string, down: number): Level => ({

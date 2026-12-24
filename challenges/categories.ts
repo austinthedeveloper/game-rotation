@@ -1,10 +1,7 @@
 // What kind of game each one is, for the filter in the lobby. A game can have several.
 // A variant such as "Super Mario Kart: Battle Mode" shares its game's categories unless it has a line of its own.
 // Shared-screen levels are also Multiplayer, without having to say so here.
-import type { Level } from '../shared/types.ts';
-
-export const CATEGORIES = ['Multiplayer', 'Platformer', 'Racing', 'Race to the end', 'Fighting', 'Beat \'em up', 'Shooter', 'Sports', 'Adventure', 'Arcade', 'Party'] as const;
-export type Category = (typeof CATEGORIES)[number];
+import { CATEGORIES, type Category, type Level } from '../shared/level.ts';
 
 const games: Record<string, Category[]> = {
   'ACME All-Stars': ['Sports'],

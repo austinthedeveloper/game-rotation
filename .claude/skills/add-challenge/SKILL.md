@@ -11,7 +11,7 @@ inputs and replayed on the user's own ROM, so nothing copyrighted is committed.
 Aim for about 3 to 8 varied levels per game, and a shared-screen version if the game has simultaneous multiplayer (not
 games where players take turns).
 
-Read first: `Level` in `shared/types.ts` (every field), `challenges/helpers.ts` (shorthand: use it rather than spelling out addresses), the comments in `shared/challenge.ts` (scoring), and the
+Read first: `Level` in `shared/level.ts` (every field), `challenges/helpers.ts` (shorthand: use it rather than spelling out addresses), the comments in `shared/challenge.ts` (scoring), and the
 file in `challenges/games/` closest to the new game:
 
 | Kind of game | Look at |

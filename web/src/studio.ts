@@ -1,13 +1,16 @@
 // The challenge studio: play a game to where a level should start, and find its score by what's on screen.
 import { findValue, readValue } from '../../shared/challenge.ts';
-import type { Challenge, CustomLevel, LibraryInfo, ValueSpec } from '../../shared/types.ts';
-import { readDevices } from './input.ts';
-import { startAudio } from './audio.ts';
-import { Console, fetchRom, runLoop } from './console.ts';
-import { $, api, el, messageOf } from './dom.ts';
+import type { CustomLevel, LibraryInfo } from '../../shared/api.ts';
+import type { Difficulty, ValueSpec } from '../../shared/level.ts';
+import { messageOf } from '../../shared/text.ts';
+import { startAudio } from './devices/audio.ts';
+import { Console, fetchRom, runLoop } from './devices/console.ts';
+import { readDevices } from './devices/input.ts';
+import { deleteLevel, get, post } from './ui/api.ts';
+import { $, el } from './ui/dom.ts';
 
 const say = (text: string) => { $('note').textContent = text; };
-let library: LibraryInfo = { roms: [], challenges: [], categories: [] };
+let library: LibraryInfo = { roms: [], challenges: [] };
 const machine = new Console();
 let romId: string | null = null;
 let paused = false;
@@ -132,9 +135,9 @@ $('save').onclick = async () => {
   try {
     const level: CustomLevel = {
       rom: romId, group: $('group', 'input').value, title: $('title', 'input').value, goal: $('goal', 'input').value,
-      difficulty: Number($('difficulty', 'select').value), score: score.confirmed, lives: lives.confirmed, state: await toBase64(start),
+      difficulty: Number($('difficulty', 'select').value) as Difficulty, score: score.confirmed, lives: lives.confirmed, state: await toBase64(start),
     };
-    const saved = await api<Challenge>('custom', 'POST', level);
+    const saved = await post('custom', level);
     say(`Saved "${saved.title}". It's in the rotation now.`);
     await refresh();
   } catch (e) { say(`Could not save: ${messageOf(e)}`); }
@@ -142,13 +145,13 @@ $('save').onclick = async () => {
 };
 
 async function refresh() {
-  library = await api('library');
+  library = await get('library');
   const mine = library.challenges.filter((c) => c.custom);
   $('mine').replaceChildren(...mine.map((c) => {
     const del = el('button', { textContent: 'Delete' });
     del.onclick = async () => {
       if (!confirm(`Delete "${c.title}"? This can't be undone.`)) return;
-      await api(`custom/${c.id}`, 'DELETE');
+      await deleteLevel(c.id);
       await refresh();
     };
     return el('li', {}, `${c.group}: ${c.title}`, del);

@@ -1,6 +1,6 @@
 // Donkey Kong Country 1-3
 import { byte, tap } from '../helpers.ts';
-import type { Level, Scoring, Seat } from '../../shared/types.ts';
+import type { Level, Scoring, Seat } from '../../shared/level.ts';
 
 // Bananas are the score. Levels are picked by holding the game's own level number while it loads one.
 // "Team" is the games' two-player mode: one screen, two controllers, one Kong each. Tag with Select.

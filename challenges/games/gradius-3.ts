@@ -1,7 +1,7 @@
 // Gradius III
 import { byte, tap } from '../helpers.ts';
 import { gradiusDesert } from '../recordings.ts';
-import type { Level } from '../../shared/types.ts';
+import type { Level } from '../../shared/level.ts';
 
 const gradius = (id: string, title: string, goal: string, extra: string[] = []): Level => ({
   id: `gradius-${id}`, rom: '7e62203a4198e9404eb7b076802c09786e5a63f4', block: ['start'], group: 'Gradius III', title, goal,
