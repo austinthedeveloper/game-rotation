@@ -25,7 +25,13 @@ export async function openPhones() {
 }
 
 /** The line at the bottom of the panel. */
-export function say(text: string) { $('phone-note').textContent = text; }
+function say(text: string) { $('phone-note').textContent = text; }
+
+/** Says a phone is in. The panel stays open for the next one, so what this one presses mustn't land on Done. */
+export function welcome(name: string) {
+  say(`${name} is connected. Others can still scan the code.`);
+  $('phones-done').blur();
+}
 
 $('phones-done').onclick = async () => {
   $('phones').hidden = true;

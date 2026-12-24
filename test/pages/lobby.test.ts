@@ -1,3 +1,4 @@
+import { BIT } from '../../shared/buttons.ts';
 import { expect, test } from './game.ts';
 import { LEVELS } from './cartridge.ts';
 
@@ -159,6 +160,23 @@ test('a phone takes a seat, hears which player it is, and can play', async ({ ga
   expect(game.sent.at(-1)).toStrictEqual({ what: 'phones', body: { on: true } }); // still let in
   await game.fromPhone({ gone: 1 });
   await expect.poll(() => game.page.locator('.slot.joined').count()).toBe(0);
+});
+
+test('the phone panel stays open for the next person, whatever the first one presses', async ({ game }) => {
+  await game.open();
+  await game.page.click('#seat-phone');
+  await game.says('#phones', 'WXYZ');
+  for (const phone of [1, 2]) {
+    await game.fromPhone({ phone, fresh: true });
+    await game.says('#phone-note', `Phone ${phone} is connected`);
+    for (const button of ['a', 'b'] as const) {
+      await game.fromPhone({ phone, mask: BIT[button] });
+      await game.pass(0.1);
+      await game.fromPhone({ phone, mask: 0 });
+    }
+    expect(await game.visible('#phones')).toBe(true);
+  }
+  await game.says('.slot >> nth=1', 'Phone 2');
 });
 
 test('closing the phone panel with nobody connected shuts phones out again', async ({ game }) => {

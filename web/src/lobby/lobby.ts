@@ -13,7 +13,7 @@ import { fits } from '../rules/rotation.ts';
 import { get } from '../ui/api.ts';
 import { $ } from '../ui/dom.ts';
 import { drawCategories, drawGames, everythingOff, playable } from './game-list.ts';
-import { say as sayToPhones } from './phone-panel.ts';
+import { welcome } from './phone-panel.ts';
 import { drawSeats } from './seats.ts';
 import { drawBoards, drawBook, drawTestMenu, testLevel } from './shelf.ts';
 
@@ -106,7 +106,7 @@ function watchDevices() {
 function phoneChanged(id: Device, here: boolean) {
   // scanning the code is asking to play, so take a seat straight away
   if (here && party.lobbyOpen && playerOn(id) < 0) join(id);
-  if (here) sayToPhones(`${deviceName(id)} is connected.`);
+  if (here) welcome(deviceName(id));
   if (party.lobbyOpen) drawLobby(); else tellPhones(playerOn);
 }
 
