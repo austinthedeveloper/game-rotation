@@ -54,7 +54,7 @@ function createCore(swapped: boolean): Core {
         if (down(RIGHT)) add(base + ends.along, 1);
         pressed(B); // does nothing here
       }
-      shorts.fill(0x07e0, PICTURE >> 1, (PICTURE >> 1) + WIDTH * HEIGHT); // green all over
+      shorts.fill(swapped ? 0x001f : 0x07e0, PICTURE >> 1, (PICTURE >> 1) + WIDTH * HEIGHT); // all blue on a Genesis, all green on a SNES
       callbacks[video](PICTURE, WIDTH, HEIGHT, WIDTH * 2);
     },
     _retro_get_memory_data: () => 0,

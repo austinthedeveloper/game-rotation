@@ -81,7 +81,8 @@ export class Console {
 
   draw() {
     const { width, height, pixels } = this.emu;
-    if (!this.#image || this.#image.width !== width || this.#image.height !== height) {
+    // each emulator has its own pixels, so a change of console needs a new image even at the same size
+    if (this.#image?.data.buffer !== pixels.buffer || this.#image.width !== width || this.#image.height !== height) {
       this.canvas.width = width;
       this.canvas.height = height;
       this.#image = new ImageData(new Uint8ClampedArray(pixels.buffer, 0, width * height * 4), width, height);

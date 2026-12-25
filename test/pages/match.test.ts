@@ -40,7 +40,7 @@ test('a whole match: briefing, scores, standings, votes, initials, winner and a 
   await game.says('.hud >> nth=0', /\b0$/);
 });
 
-test('the picture is drawn for both consoles, with nothing to tell them apart', async ({ game }) => {
+test('the picture is always the current game\'s, with nothing around it to tell the consoles apart', async ({ game }) => {
   await game.open();
   await game.start(1); // the three rounds alternate between a SNES and a Genesis game
   const looks: string[] = [];
@@ -49,7 +49,8 @@ test('the picture is drawn for both consoles, with nothing to tell them apart', 
     await game.press(0, 'a');
     await game.says('.hud', '10');
     const pixel = await game.page.locator('canvas.screen').evaluate((c: HTMLCanvasElement) => [...c.getContext('2d')!.getImageData(5, 5, 1, 1).data]);
-    expect(pixel).toStrictEqual([0, 255, 0, 255]);
+    const genesis = (await game.text('#bar-game')).startsWith('Harbor');
+    expect(pixel).toStrictEqual(genesis ? [0, 0, 255, 255] : [0, 255, 0, 255]);
     looks.push(await game.page.locator('.seat').evaluate((s) => s.outerHTML));
     await game.finish(round);
     await game.pass(1);
