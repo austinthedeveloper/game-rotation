@@ -59,6 +59,22 @@ test('the picture is always the current game\'s, with nothing around it to tell 
   expect(new Set(looks).size).toBe(1);
 });
 
+test('wide screens put everyone in a row, and the briefing shows the same', async ({ game }) => {
+  await game.open();
+  await game.start(4);
+  await game.says('#card', 'Who plays where');
+  /** How many rows and columns these are laid out in. */
+  const layout = (selector: string) => game.page.locator(selector).evaluateAll((list) => {
+    const boxes = list.map((e) => e.getBoundingClientRect());
+    return [new Set(boxes.map((b) => Math.round(b.top))).size, new Set(boxes.map((b) => Math.round(b.left))).size];
+  });
+  for (const [width, height, shape] of [[1920, 950, [2, 2]], [3440, 1260, [1, 4]]] as const) {
+    await game.page.setViewportSize({ width, height });
+    expect(await layout('.seat')).toStrictEqual(shape);
+    expect(await layout('.seatmap > div')).toStrictEqual(shape);
+  }
+});
+
 test('dying starts the level again and keeps the points, and winning pays a bonus', async ({ game }) => {
   game.levels = [LEVELS.meadow];
   await game.open();

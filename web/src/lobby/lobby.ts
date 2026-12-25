@@ -33,8 +33,8 @@ function drawNote() {
   const broken = challenges.filter((c) => c.error);
   const building = challenges.filter(waiting).length;
   $('lobby-note').classList.toggle('bad', broken.length > 0);
-  $('lobby-note').textContent = !roms.length ? 'No games found yet. Setup, at the bottom of this page, says what to do.'
-    : broken.length ? `${broken.length} challenges could not be prepared: ${broken[0].error}. Setup, at the bottom of this page, has more.`
+  $('lobby-note').textContent = !roms.length ? 'No games found yet. The Setup page, linked here, says what to do.'
+    : broken.length ? `${broken.length} challenges could not be prepared: ${broken[0].error}. The Setup page, linked here, has more.`
     : building ? `Preparing levels: ${building} to go. You can start with the ones that are ready.`
     : everythingOff() ? 'Every game is switched off. Switch at least one on to play.'
     : players.length && !playable().length ? 'Nothing ticked matches this difficulty, category and number of players.'

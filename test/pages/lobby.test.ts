@@ -47,6 +47,30 @@ test('a controller can work the whole page', async ({ game }) => {
   expect(await chosen()).toBe(before);
 });
 
+for (const [width, height, open] of [[1280, 720, true], [1920, 950, true], [1920, 950, false], [3440, 1260, true], [3440, 1260, false]] as const) {
+  test(`the d-pad can get to everything on a ${width} by ${height} page with its sections ${open ? 'open' : 'closed'}`, async ({ game }) => {
+    await game.page.setViewportSize({ width, height });
+    await game.open('/?bots=1');
+    await game.plugIn(0);
+    await game.press(0, 'a');
+    if (open) for (const id of ['choose', 'leaderboards', 'test']) await game.page.click(`#${id} summary`);
+    const controls = game.page.locator('#lobby').locator('button:enabled, select, summary, a[href], input[type="checkbox"]').filter({ visible: true });
+    const all = await controls.evaluateAll((list) => list.map((c, i) => { c.dataset.n = String(i); return `${c.id || c.textContent.trim() || c.dataset.group}`; }));
+    expect(all.length).toBeGreaterThan(open ? 20 : 12);
+    const at = () => game.page.evaluate(() => Number((document.activeElement as HTMLElement).dataset.n));
+    await game.press(0, 'down'); // to Start
+    const reached = new Set([await at()]);
+    for (const from of reached) {
+      for (const way of ['up', 'down', 'left', 'right'] as const) {
+        await controls.nth(from).focus();
+        await game.press(0, way);
+        reached.add(await at());
+      }
+    }
+    expect(all.filter((_, i) => !reached.has(i))).toStrictEqual([]);
+  });
+}
+
 test('the menus say what a match will be, and narrow the games', async ({ game }) => {
   game.levels = [LEVELS.meadow, LEVELS.caves, LEVELS.harbor, LEVELS.dash];
   await game.open('/?bots=1');
