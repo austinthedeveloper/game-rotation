@@ -1,5 +1,5 @@
 // Golden Axe 1 to 3. No score is shown, so hits pay: every enemy sits in its own slot of memory, a fixed distance apart.
-import { ACTION, both, byte, zero } from '../helpers.ts';
+import { ACTION, both, byte, second, zero } from '../helpers.ts';
 import type { Damage, Level } from '../../shared/level.ts';
 
 // Jump on B and attack on Y, as in the other brawlers here. Magic is on A and X.
@@ -20,7 +20,7 @@ const ONE = '564e51f6b7fe5281f281d5fcb66767ab83ecf7b9';
 const oneHits = { addrs: slots('d164', 0x80), scale: 25 };
 /** The first stage opens with a message box. */
 const STORY = '12*(40 6:b) 60';
-const oneMenu = ['400', { input: '6:start 120', pads: [2] }];
+const oneMenu = ['400', second('6:start 120')];
 const one = (id: string, title: string, stage: number): Level => ({
   ...axe, id: `goldenaxe1-${id}`, rom: ONE, group: 'Golden Axe', title, goal: GOAL,
   setup: ['400 6:start 120 6:start 200', { input: '6:start 480', hold: { fe2d: stage } }, ...(stage ? [] : [STORY])],

@@ -1,5 +1,5 @@
 // Donkey Kong Country 1-3
-import { byte, tap } from '../helpers.ts';
+import { byte, second, tap } from '../helpers.ts';
 import type { Level, Scoring, Seat } from '../../shared/level.ts';
 
 // Bananas are the score. Levels are picked by holding the game's own level number while it loads one.
@@ -39,7 +39,7 @@ const dkc3 = (id: string, title: string, level: number, { team = false } = {}): 
   setup: [
     ...(team ? [
       `${tap(11, 'start', 144)} 100 6:right 60 6:b 100 6:start 200`, // each player confirms a name
-      { input: '6:start 260', pads: [2] },
+      second('6:start 260'),
       `6:b 1500 ${tap(2, 'b', 90)} 1000`,
     ] : [`${tap(11, 'start', 144)} 100 6:b 100 6:start 500 6:b 60 120:left 60 120:up 60 6:b 500`]),
     `300:right 60 6:b 500 ${tap(14, 'b', 90)} 500 300:right+down 200:right 6:b 300 6:b 500 40`,

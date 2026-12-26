@@ -1,5 +1,5 @@
 // Zelda: A Link to the Past
-import { tap, zero } from '../helpers.ts';
+import { tap, wordLe, zero } from '../helpers.ts';
 import type { Level } from '../../shared/level.ts';
 
 /** There's no score in this game, so kills and rupees pay. The setup skips the intro and hands over the sword. */
@@ -11,7 +11,7 @@ const zelda = (id: string, title: string, goal: string, pickStart: string, walk:
   ],
   score: [
     { addr: '0cfb', size: 1, scale: 100 }, // enemies defeated
-    { addr: 'f360', size: 2, order: 'le', scale: 20 }, // rupees
+    wordLe('f360', 20), // rupees
   ],
   dead: zero('f36d'), // hearts
 });

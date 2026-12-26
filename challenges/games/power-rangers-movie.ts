@@ -1,9 +1,9 @@
 // Mighty Morphin Power Rangers: The Movie. One byte picks the area.
-import { byte, zero } from '../helpers.ts';
+import { bcdLe, byte, second, zero } from '../helpers.ts';
 import type { Level, ValueSpec } from '../../shared/level.ts';
 
 const rangers = { rom: '82fbe365bc96fe3f03c3eb12e1620910b15f01f9', block: ['start'], goal: 'Beat up the Putties. Select morphs once the power bar is full' } satisfies Partial<Level>;
-const points = (addr: string): ValueSpec => ({ addr, size: 3, format: 'bcd', order: 'le' });
+const points = (addr: string): ValueSpec => bcdLe(addr, 3);
 const start = (area: number) => ['300 5*(114 6:start) 60', { input: '54 6:start 114 6:start 250', hold: { '0390': area } }];
 
 const solo = (id: string, title: string, area: number): Level => ({
@@ -11,7 +11,7 @@ const solo = (id: string, title: string, area: number): Level => ({
 });
 const team = (id: string, title: string, area: number): Level => ({
   ...rangers, id: `rangers-${id}-team`, group: 'Power Rangers: Team', title, pads: 2, pairs: true,
-  setup: [...start(area), '250', { input: '6:start 60 6:start 200', pads: [2] }],
+  setup: [...start(area), '250', second('6:start 60 6:start 200')],
   seats: [
     { pad: 1, name: 'Player 1', score: points('0610'), dead: zero('060a') },
     { pad: 2, name: 'Player 2', score: points('0630'), dead: zero('060e') },

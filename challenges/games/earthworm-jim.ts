@@ -1,11 +1,11 @@
 // Earthworm Jim 1 and 2
-import { byte, tap, zero } from '../helpers.ts';
+import { byte, tap, wordLe, zero } from '../helpers.ts';
 import type { Explore, Level } from '../../shared/level.ts';
 
 // No score in either, so new ground pays.
 const EXPLORE = 'New ground pays, in any direction. Keep moving';
 const position = (x: string, y: string): Explore => ({
-  x: { addr: x, size: 2, order: 'le' }, y: { addr: y, size: 2, order: 'le' }, cell: 32, points: 10,
+  x: wordLe(x), y: wordLe(y), cell: 32, points: 10,
 });
 
 /** `steps` counts back from the last entry in the game's hidden level list; none starts a normal game. */

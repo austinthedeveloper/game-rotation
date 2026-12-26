@@ -1,5 +1,5 @@
 // Tiny Toon Adventures: Buster Busts Loose
-import { byte, tap } from '../helpers.ts';
+import { byte, tap, wordLe } from '../helpers.ts';
 import type { Level } from '../../shared/level.ts';
 
 const buster = (id: string, title: string, stage: number, area: number): Level => ({
@@ -11,7 +11,7 @@ const buster = (id: string, title: string, stage: number, area: number): Level =
     area ? '60 6:start 400' : `60 6:start 200 6:start 200 ${tap(2, 'b', 60)} 60 6:b 400`, // Start skips the chat; one too many pauses
   ],
   score: { addr: '006a', size: 1, scale: 100 },
-  explore: { x: { addr: '1902', size: 2, order: 'le' }, cell: 32, points: 10 },
+  explore: { x: wordLe('1902'), cell: 32, points: 10 },
   lives: byte('008e'),
 });
 

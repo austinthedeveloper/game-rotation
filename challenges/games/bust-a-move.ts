@@ -1,5 +1,5 @@
 // Bust-A-Move
-import { byte } from '../helpers.ts';
+import { bcdLe, byte } from '../helpers.ts';
 import type { Level } from '../../shared/level.ts';
 
 const bubbles = { rom: '43b8da73ee83c82b3a70092503f26c73e2333eee', block: ['start', 'select'], bot: { move: 'left right none', press: 'b none' } } satisfies Partial<Level>;
@@ -10,7 +10,7 @@ export default [
   {
     ...bubbles, id: 'bustamove-1', group: 'Bust-A-Move', title: 'Round 1', goal: 'Match three bubbles to pop them, and clear the screen',
     setup: ['300 2*(114 6:start) 100 14 6:start 200 6:start 114 6:start 300'],
-    score: { addr: '0954', size: 3, format: 'bcd', order: 'le' }, lives: byte('0b04'),
+    score: bcdLe('0954', 3), lives: byte('0b04'),
   },
   {
     ...bubbles, id: 'bustamove-computer', group: 'Bust-A-Move', title: 'Against Bubble Buster', goal: 'Pop bubbles to bury the computer. Last one standing wins',

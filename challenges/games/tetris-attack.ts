@@ -1,12 +1,12 @@
 // Tetris Attack. Its scores are small, so they count ten times.
-import { byte } from '../helpers.ts';
+import { byte, wordLe } from '../helpers.ts';
 import type { Level, ValueSpec } from '../../shared/level.ts';
 
 const blocks = {
   rom: '2dc56eab3e70c0910ae47119d8b69f494e6000df', block: ['start', 'select'], bot: { move: 'left right up down', press: 'a' },
   dead: { ...byte('04e4'), in: [1] }, // the stack reached the top
 } satisfies Partial<Level>;
-const points = (addr: string): ValueSpec => ({ addr, size: 2, order: 'le', scale: 10 });
+const points = (addr: string): ValueSpec => wordLe(addr, 10);
 
 export default [
   {

@@ -1,6 +1,6 @@
 // Sonic the Hedgehog 1 to 3. The zone and act are two bytes, held while the game starts a level.
 // Enemies are few, so new ground and rings pay as well as the score on screen.
-import { both, byte, long, word, zero } from '../helpers.ts';
+import { both, byte, long, second, word, zero } from '../helpers.ts';
 import type { Level, Scoring, Seat } from '../../shared/level.ts';
 
 const GOAL = 'Cover new ground, grab rings and bop enemies';
@@ -55,7 +55,7 @@ const competition = (id: string, title: string, zone: number) => {
     goal: 'Race for laps. Every stretch of track scores',
     setup: [
       '700 6:down 40 6:start 240 6:start 200',
-      { input: '6:start 120', pads: [2] },
+      second('6:start 120'),
       both('6:start 60'),
       { input: '120', hold: { fe10: zone, fe11: 0 } },
       '200',

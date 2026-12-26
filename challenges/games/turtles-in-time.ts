@@ -1,9 +1,9 @@
 // Teenage Mutant Ninja Turtles IV: Turtles in Time. The score counts enemies beaten. One byte picks the scene.
-import { byte, zero } from '../helpers.ts';
+import { bcdLe, byte, second, zero } from '../helpers.ts';
 import type { Level, ValueSpec } from '../../shared/level.ts';
 
 const turtles = { rom: '4f8fc0f45023e0339e501054b253c33f479a001a', block: ['start', 'select'], goal: 'Beat up as many Foot soldiers as you can' } satisfies Partial<Level>;
-const beaten = (addr: string): ValueSpec => ({ addr, size: 2, format: 'bcd', order: 'le', scale: 100 });
+const beaten = (addr: string): ValueSpec => bcdLe(addr, 2, 100);
 
 /** `wait` covers the title card and the turtle's entrance, which are longer in some scenes. */
 const solo = (id: string, title: string, scene: number, wait = 520): Level => ({
@@ -14,7 +14,7 @@ const solo = (id: string, title: string, scene: number, wait = 520): Level => ({
 const team = (id: string, title: string, scene: number, wait = 1100): Level => ({
   ...turtles, id: `tmnt4-${id}-team`, group: 'Turtles in Time: Team', title, pads: 2, pairs: true,
   setup: [
-    '300 2*(114 6:start) 160 6:down 40 6:start 120', { input: '6:right 40 6:a 40', pads: [2] }, '6:a 114',
+    '300 2*(114 6:start) 160 6:down 40 6:start 120', second('6:right 40 6:a 40'), '6:a 114',
     { input: '3*(6:start 114)', pads: [2], hold: { '0082': scene } }, { input: '3*(6:start 114)', hold: { '0082': scene } }, String(wait),
   ],
   seats: [

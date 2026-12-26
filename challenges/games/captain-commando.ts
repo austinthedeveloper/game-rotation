@@ -1,9 +1,9 @@
 // Captain Commando. One byte picks the stage, from the character select on.
-import { both, zero } from '../helpers.ts';
+import { bcdLe, both, second, zero } from '../helpers.ts';
 import type { Level, ValueSpec } from '../../shared/level.ts';
 
 const game = { rom: '9c28b15e170a1975acf0953ff66185a3c5c988ac', block: ['start', 'select'] } satisfies Partial<Level>;
-const score: ValueSpec = { addr: '0b54', size: 4, format: 'bcd', order: 'le' };
+const score: ValueSpec = bcdLe('0b54');
 
 const solo = (id: string, title: string, stage: number, goal: string): Level => ({
   ...game, id: `commando-${id}`, group: 'Captain Commando', title, goal,
@@ -13,7 +13,7 @@ const solo = (id: string, title: string, stage: number, goal: string): Level => 
 const team = (id: string, title: string, stage: number, goal: string): Level => ({
   ...game, id: `commando-${id}-team`, group: 'Captain Commando: Team', title, goal, pads: 2, pairs: true,
   setup: [
-    '300 3*(144 6:start) 150 6:down 30 6:start 150', { input: '6:right 40', pads: [2] }, both('6:start 500', { '00ce': stage }), '250',
+    '300 3*(144 6:start) 150 6:down 30 6:start 150', second('6:right 40'), both('6:start 500', { '00ce': stage }), '250',
   ],
   seats: [
     { pad: 1, name: 'Mack', score },

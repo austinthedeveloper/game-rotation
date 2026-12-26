@@ -1,9 +1,9 @@
 // Super Bomberman
-import { byte, tap, zero } from '../helpers.ts';
+import { bcdLe, byte, second, tap, zero } from '../helpers.ts';
 import type { Level, Scoring, ValueSpec } from '../../shared/level.ts';
 
 const bomberman = '5b99127cb3c60c5ebce11d9b91bd09914ebc53f2';
-const bomberScore = (addr: string): ValueSpec => ({ addr, size: 2, format: 'bcd', order: 'le' });
+const bomberScore = (addr: string): ValueSpec => bcdLe(addr, 2);
 
 /** The story mode, from a stage password. With two seats the second player joins in. */
 const bomberStory = (id: string, title: string, password: string, { coop = false } = {}): Level => ({
@@ -13,7 +13,7 @@ const bomberStory = (id: string, title: string, password: string, { coop = false
   setup: [
     `${tap(4, 'start', 144)} 200 6:down 40 6:down 40 6:start 200`,
     `${[...password].map((d) => `${tap(Number(d), 'up', 10)} 6:a 14`).join(' ')} 700`,
-    ...(coop ? [{ input: '6:start 200', pads: [2] }] : []),
+    ...(coop ? [second('6:start 200')] : []),
   ],
   ...(coop ? {
     pads: 2,

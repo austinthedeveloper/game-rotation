@@ -1,9 +1,9 @@
 // Biker Mice from Mars. New stretches of road pay, a square at a time.
-import { both } from '../helpers.ts';
+import { both, wordLe } from '../helpers.ts';
 import type { Level, Seat } from '../../shared/level.ts';
 
 const bike = (pad: number, x: string, y: string): Seat => ({
-  pad, explore: { x: { addr: x, size: 2, order: 'le' }, y: { addr: y, size: 2, order: 'le' }, cell: 128, points: 25 },
+  pad, explore: { x: wordLe(x), y: wordLe(y), cell: 128, points: 25 },
 });
 
 export default [

@@ -1,9 +1,9 @@
 // Street Racer. New stretches of road pay, a square at a time.
-import { both, tap } from '../helpers.ts';
+import { both, tap, wordLe } from '../helpers.ts';
 import type { Level, Seat } from '../../shared/level.ts';
 
 const kart = (pad: number, x: string, y: string): Seat => ({
-  pad, explore: { x: { addr: x, size: 2, order: 'le' }, y: { addr: y, size: 2, order: 'le' }, cell: 512, points: 25 },
+  pad, explore: { x: wordLe(x), y: wordLe(y), cell: 512, points: 25 },
 });
 const P1 = kart(1, '0ba7', '0bc3');
 const P2 = kart(2, '0ba9', '0bc5');

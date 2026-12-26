@@ -1,12 +1,12 @@
 // Super Castlevania IV. One byte picks the block.
-import { byte } from '../helpers.ts';
+import { bcdLe, byte } from '../helpers.ts';
 import type { Level } from '../../shared/level.ts';
 
 const castle = (id: string, title: string, block: number): Level => ({
   id: `castlevania4-${id}`, rom: '684c1dfaff8e5999422c24d48054d96bb12da2f4', group: 'Super Castlevania IV', title,
   goal: 'Whip monsters and candles. B jumps, Y whips', block: ['start', 'select'],
   setup: ['300 4*(114 6:start) 100', { input: '14 6:start 150', hold: { '0086': block } }, '250'],
-  score: { addr: '1f40', size: 3, format: 'bcd', order: 'le', scale: 10 }, lives: byte('007c'),
+  score: bcdLe('1f40', 3, 10), lives: byte('007c'),
 });
 
 export default [

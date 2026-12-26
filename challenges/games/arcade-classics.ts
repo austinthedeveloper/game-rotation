@@ -1,5 +1,5 @@
 // Arcade Classics: Centipede, Missile Command and UltraPong
-import { byte } from '../helpers.ts';
+import { bcdLe, byte } from '../helpers.ts';
 import type { Level } from '../../shared/level.ts';
 
 const classics = { system: 'genesis', rom: 'ec29aec7848dbcea6678adb4b31deba0a6ecf1e2', block: ['start'], group: 'Arcade Classics' } satisfies Partial<Level>;
@@ -28,7 +28,7 @@ export default [
   {
     ...classics, id: 'classics-centipede', title: 'Centipede', goal: 'Shoot the centipede before it reaches you',
     setup: [`${MENU} 60 6:start 200 6:start 300`],
-    score: { addr: '022d', size: 3, format: 'bcd', order: 'le' }, lives: byte('0b46'),
+    score: bcdLe('022d', 3), lives: byte('0b46'),
     bot: { move: 'left right none', press: 'b' },
   },
   missiles('steady', 'Steady Waves', 1),

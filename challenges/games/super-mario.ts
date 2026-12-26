@@ -1,5 +1,5 @@
 // Super Mario All-Stars + World
-import { byte } from '../helpers.ts';
+import { byte, wordLe } from '../helpers.ts';
 import type { Finish, Level } from '../../shared/level.ts';
 
 const allStars = 'd245e41a2b590f7d63666b0772cbddfb26f254a2';
@@ -34,7 +34,7 @@ const race = (level: Level, to: number, finish: Omit<Finish, 'to'>): Level => {
   return { ...rest, id: `${level.id}-race`, group: `${level.group}: Race`, goal: 'First to the end wins. Hold Y to run, B jumps', finish: { ...finish, to } };
 };
 const flag: Omit<Finish, 'to'> = { x: [{ addr: '0078', size: 1, scale: 256 }, byte('0219')], when: { addr: '000f', size: 1, in: [4, 5] } };
-const tape: Omit<Finish, 'to'> = { x: { addr: '0094', size: 2, order: 'le' }, when: { addr: '1493', size: 1, not: [0] } };
+const tape: Omit<Finish, 'to'> = { x: wordLe('0094'), when: { addr: '1493', size: 1, not: [0] } };
 
 const levels: Level[] = [
   smb1('1-1', '1-1', 0, 0, 0x25, 'Coins, bricks and Goombas. You know this one.'),

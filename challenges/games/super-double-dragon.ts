@@ -1,9 +1,9 @@
 // Super Double Dragon. One byte picks the part of the game, and parts pour in a whole gang at once.
-import { byte, zero } from '../helpers.ts';
+import { bcdLe, byte, zero } from '../helpers.ts';
 import type { Level, ValueSpec } from '../../shared/level.ts';
 
 const game = { rom: '5dcaee58ba92e620055e1cee7f1c84da4e22a61a', block: ['start', 'select'] } satisfies Partial<Level>;
-const score = (addr: string): ValueSpec => ({ addr, size: 3, format: 'bcd', order: 'le', scale: 10 });
+const score = (addr: string): ValueSpec => bcdLe(addr, 3, 10);
 
 const solo = (id: string, title: string, part: number, goal: string): Level => ({
   ...game, id: `doubledragon-${id}`, group: 'Super Double Dragon', title, goal,

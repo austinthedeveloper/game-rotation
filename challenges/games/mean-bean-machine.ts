@@ -1,5 +1,5 @@
 // Dr. Robotnik's Mean Bean Machine
-import { byte, long } from '../helpers.ts';
+import { byte, long, second } from '../helpers.ts';
 import type { Level } from '../../shared/level.ts';
 
 const rom = 'aa6b60103fa92bc95fcc824bf1675e411627c8d3';
@@ -23,7 +23,7 @@ export default [
   {
     ...beans, id: 'meanbean-versus', group: 'Mean Bean Machine: Versus', title: 'Head to Head', goal: 'Match four beans to bury the other player',
     pads: 2, pairs: true,
-    setup: ['500 6:start 200 6:start 530 6:start 200 6:down 40 6:start 200 6:start 200', { input: '6:start 260', pads: [2] }],
+    setup: ['500 6:start 200 6:start 530 6:start 200 6:down 40 6:start 200 6:start 200', second('6:start 260')],
     seats: [
       { pad: 1, name: 'Red', score: long('e00a'), win: won('0128') },
       { pad: 2, name: 'Blue', score: long('e04a'), win: won('0129') },

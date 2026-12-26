@@ -1,5 +1,5 @@
 // We're Back!
-import { byte, tap } from '../helpers.ts';
+import { bcdLe, byte, tap } from '../helpers.ts';
 import type { Level } from '../../shared/level.ts';
 
 const wereBack = (id: string, title: string, steps: number, goal = 'Knock out the baddies and grab the pickups'): Level => ({
@@ -8,7 +8,7 @@ const wereBack = (id: string, title: string, steps: number, goal = 'Knock out th
     `${tap(6, 'start', 144)} 60 6:left 14 6:right 14 6:left 14 6:right 14 6:select 14 6:a 200`,
     `${tap(steps, 'down', 10)} 20 6:start 500`,
   ],
-  score: { addr: 'd6f4', size: 2, format: 'bcd', order: 'le', scale: 100 },
+  score: bcdLe('d6f4', 2, 100),
   lives: byte('d6ef'),
 });
 

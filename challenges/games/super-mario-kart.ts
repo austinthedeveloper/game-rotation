@@ -1,5 +1,5 @@
 // Super Mario Kart
-import { byte, zero } from '../helpers.ts';
+import { byte, second, zero } from '../helpers.ts';
 import type { Level } from '../../shared/level.ts';
 
 const kart = { rom: '47e103d8398cf5b7cbb42b95df3a3c270691163b', firmware: 'dsp1b', block: ['start', 'select'], bot: { move: 'left right none none none', press: 'a none', always: 'b' } } satisfies Partial<Level>;
@@ -21,7 +21,7 @@ const race = (id: string, title: string, track: number, scenery: number): Level 
   winBonus: 1000, winText: 'Finished!', pads: 2, pairs: true, solo: true,
   setup: [
     '600 6:start 180 6:down 40 4*(6:b 60) 140 6:b 400',
-    { input: '6:b 120 6:b 200', pads: [2] },
+    second('6:b 120 6:b 200'),
     '6:b 200',
     { input: '6:b 420', hold: onTrack(track, scenery) },
     '150',
@@ -37,7 +37,7 @@ const battle = (course: number, title: string): Level => ({
   pads: 2, pairs: true, winBonus: 1000, winText: 'Winner!',
   setup: [
     '600 6:start 180 6:down 40 6:b 60 6:down 40 6:down 40 3*(6:b 60) 140 6:b 400',
-    { input: '6:b 120 6:b 200', pads: [2] },
+    second('6:b 120 6:b 200'),
     `6:b 200 ${course > 1 ? `6:y 90 ${course - 1}*(6:down 40) ` : ''}6:b 200 6:b 400`,
     { input: '10', hold: Object.fromEntries(BALLOONS.map((addr) => [addr, 3])) }, // the game only fills these in at the first hit
   ],

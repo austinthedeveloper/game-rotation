@@ -1,9 +1,9 @@
 // Zombies Ate My Neighbors. One byte picks the level. A victim rescued also scores.
-import { byte, zero } from '../helpers.ts';
+import { bcdLe, byte, zero } from '../helpers.ts';
 import type { Level, ValueSpec } from '../../shared/level.ts';
 
 const zombies = { rom: '1be79496d7a38b293d6a5d9fba0e16f3cb37d5ff', block: ['start', 'select'], goal: 'Save the neighbours and squirt the monsters. Y shoots, B changes weapon' } satisfies Partial<Level>;
-const points = (addr: string): ValueSpec => ({ addr, size: 2, format: 'bcd', order: 'le' });
+const points = (addr: string): ValueSpec => bcdLe(addr, 2);
 
 const solo = (id: string, title: string, level: number): Level => ({
   ...zombies, id: `zombies-${id}`, group: 'Zombies Ate My Neighbors', title,

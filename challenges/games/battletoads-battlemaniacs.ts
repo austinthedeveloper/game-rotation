@@ -1,10 +1,10 @@
 // Battletoads in Battlemaniacs
-import { both, byte, zero } from '../helpers.ts';
+import { bcdLe, both, byte, zero } from '../helpers.ts';
 import type { Level, ValueSpec } from '../../shared/level.ts';
 
 const game = { rom: '3041c5c2a88449cf358a57d019930849575f8f6d', block: ['start', 'select'], title: 'Khaos Mountain', goal: 'Punch and kick your way down the mountain' } satisfies Partial<Level>;
 /** Only the last four digits. The rest sit elsewhere, and nobody gets there in a round. */
-const score = (addr: string): ValueSpec => ({ addr, size: 2, format: 'bcd', order: 'le' });
+const score = (addr: string): ValueSpec => bcdLe(addr, 2);
 
 export default [
   {

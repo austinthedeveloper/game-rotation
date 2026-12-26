@@ -1,5 +1,5 @@
 // Sunset Riders. Later stages are reached by telling the game the one before is over.
-import { bcd, both, byte, genesis, zero } from '../helpers.ts';
+import { bcd, both, byte, genesis, second, zero } from '../helpers.ts';
 import type { Level, Seat, SetupStep } from '../../shared/level.ts';
 
 const rom = '4ac56c5e8b76db460add4d958fd77899f391a566';
@@ -15,7 +15,7 @@ const solo = (id: string, title: string, stage: number): Level => ({
 });
 const team = (id: string, title: string, stage: number): Level => ({
   ...sunset, id: `sunset-${id}-team`, group: 'Sunset Riders: Team', title, goal: GOAL, pads: 2, pairs: true,
-  setup: ['500 6:start 200 6:down 30 6:start 200 6:a 100', { input: '6:right 30 6:a 300', pads: [2] }, ...skip(stage)],
+  setup: ['500 6:start 200 6:down 30 6:start 200 6:a 100', second('6:right 30 6:a 300'), ...skip(stage)],
   seats: [
     { pad: 1, name: 'Steve', score: bcd('fb06'), lives: byte('b099') },
     { pad: 2, name: 'Billy', score: bcd('fb0c'), lives: byte('b09b') },

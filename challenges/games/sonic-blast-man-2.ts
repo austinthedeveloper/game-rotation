@@ -1,9 +1,9 @@
 // Sonic Blast Man II. One byte picks the area.
-import { byte } from '../helpers.ts';
+import { bcdLe, byte } from '../helpers.ts';
 import type { Level, ValueSpec } from '../../shared/level.ts';
 
 const game = { rom: '35f07d2fa80ce6f7d11c0cf2e41c768b3e94caf7', block: ['start', 'select'] } satisfies Partial<Level>;
-const score = (addr: string): ValueSpec => ({ addr, size: 3, format: 'bcd', order: 'le' });
+const score = (addr: string): ValueSpec => bcdLe(addr, 3);
 
 const solo = (id: string, title: string, area: number, goal: string): Level => ({
   ...game, id: `blastman-${id}`, group: 'Sonic Blast Man II', title, goal,

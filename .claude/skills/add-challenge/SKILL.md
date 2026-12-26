@@ -32,6 +32,8 @@ have been misleading.
 - `npm run tool scripts/explore.ts <file>`: plays inputs, saves a contact sheet and memory. The file holds the options as JSON, and
   they're listed in the script's header.
 - `npm run tool scripts/find.ts <file.ram> 0=0 3=400 5=1200`: finds a number, given what tiles showed.
+- `npm run tool scripts/find.ts <file.ram> lives`: finds what counts down when a player who doesn't fight back dies.
+- `npm run tool scripts/values.ts <file>`: one screenshot for each value of a byte held while a level loads. Options are in its header.
 - `npm run tool scripts/build.ts <pattern> <sheet.png>`: builds starting points and shows each one. A quick first look.
 - `npm run check <pattern> <folder>`: builds, has a bot play with the real scoring, and checks that each player on a shared
   screen controls something, if need be after a Select tag. Without arguments it checks only what changed since last time.
@@ -49,11 +51,12 @@ Start, waits, taps Start eight more times, then runs right holding B. Holding a 
    Once a stretch works, move it from `then` to `steps`, where it's cached.
 2. **Find the level selector.** Usually one byte holding the level number, read while a level loads. Compare memory in two
    levels, or look up the game's memory map or a level-select cheat. Force it with `hold` during the load:
-   `{"input":"6:b 420","hold":{"0124":7}}`. Then try a range of values and look at all of them. Some games need a second
+   `{"input":"6:b 420","hold":{"0124":7}}`. Then try a range of values with `values.ts` and look at all of them. If they all look
+   the same, start holding the byte a menu earlier or later. Some games need a second
    byte to match (Mario Kart's scenery), and some areas freeze unless entered normally.
 3. **Find the score.** Use `bot` to earn some, read it off the sheet, and give `find.ts` at least three tiles with different
    values. If several places match, prefer the lower address, then confirm with `watch`.
-4. **Find deaths and wins.** Look for a lives byte that goes 3, 2, 1. Health looks similar but drops far more often, and
+4. **Find deaths and wins.** Look for a lives byte that goes 3, 2, 1, with `find.ts <file.ram> lives`. Health looks similar but drops far more often, and
    using it gives false deaths. If lives update late, use an animation or screen-fade byte with `dead`.
 5. **Write the file**, `challenges/games/<game>.ts`. It's loaded automatically. End it with `satisfies Level[]`, and give builder
    functions the return type `Level`, so that mistakes show up. Use one builder function per game, then a

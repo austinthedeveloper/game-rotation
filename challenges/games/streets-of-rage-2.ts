@@ -1,5 +1,5 @@
 // Streets of Rage 2. Blaze, Axel and friends, two at once, and a duel.
-import { bcd, byte, genesis, zero } from '../helpers.ts';
+import { bcd, byte, genesis, second, zero } from '../helpers.ts';
 import type { Level, Rule, Seat } from '../../shared/level.ts';
 
 const rom = '8d084a52092e1f7def5afb70721f7611cea38c70';
@@ -43,7 +43,7 @@ export default [
   {
     ...streets, id: 'sor2-duel', group: 'Streets of Rage 2: Versus', title: 'Duel', goal: 'Knock the other fighter out',
     pads: 2, pairs: true, winBonus: 1000, winText: 'Knockout!',
-    setup: [two(2), { input: '6:right 40 6:start 300', pads: [2] }, '6:start 300 6:start 340'],
+    setup: [two(2), second('6:right 40 6:start 300'), '6:start 300 6:start 340'],
     seats: [fighter(1, 'Axel', 'f080'), fighter(2, 'Skate', 'ef80')],
   },
 ] satisfies Level[];

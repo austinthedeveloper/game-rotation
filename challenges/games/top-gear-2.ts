@@ -1,8 +1,8 @@
 // Top Gear 2. New stretches of road pay. The top half of the screen is player 1 and the bottom player 2, or a computer driver.
-import { both } from '../helpers.ts';
+import { both, wordLe } from '../helpers.ts';
 import type { Level, Seat } from '../../shared/level.ts';
 
-const car = (pad: number, name: string, addr: string): Seat => ({ pad, name, explore: { x: { addr, size: 2, order: 'le' }, cell: 4, points: 25 } });
+const car = (pad: number, name: string, addr: string): Seat => ({ pad, name, explore: { x: wordLe(addr), cell: 4, points: 25 } });
 
 const race = (id: string, title: string, country: number): Level => ({
   id: `topgear2-${id}`, rom: '8ac5dab79b319deb525de73f9a51877df7a7ed9f', group: 'Top Gear 2', title,
