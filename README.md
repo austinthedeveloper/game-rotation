@@ -42,11 +42,13 @@ your games, the chip data, the browser and your controllers, and says how to fix
     the computer) and **Super Mario Kart: Battle Mode**, **Sonic 2 and 3: Versus**, and
     **Arcade Classics: Versus** (Pong and hockey), **Streets of Rage 2: Versus**, **Sunset Riders: Versus**,
     **Mean Bean Machine: Versus**, **Dashin' Desperadoes**, **Bust-A-Move: Versus**, **Tetris Attack: Versus**, **Uniracers: Versus**,
-    and **Super Off Road** and **Rock n' Roll Racing** (alone, you race the computer). Three or four players get two screens at once.
+    **Street Racer: Versus**, **Biker Mice from Mars: Versus**, **Ms. Pac-Man: Versus**, **Mr. Do!: Battle**,
+    and **Super Off Road**, **Rock n' Roll Racing** and **Top Gear 2** (alone, you race the computer). Three or four players get two screens at once.
   - Two on the same side, scored separately: **Golden Axe 1, 2 and 3: Team**, **Altered Beast: Team**, and the **: Team** versions of Streets of Rage 2,
     The Hyperstone Heist, Gunstar Heroes, Sunset Riders, Snow Bros, Super Smash TV, World of Illusion, ToeJam & Earl 2,
-    Turtles in Time, Contra III, Zombies Ate My Neighbors, Wild Guns, Joe & Mac, Pocky & Rocky and Power Rangers. These also
-    split into two screens.
+    Turtles in Time, Contra III, Zombies Ate My Neighbors, Wild Guns, Joe & Mac, Pocky & Rocky, Power Rangers, Final Fight 2 and 3,
+    Captain Commando, Knights of the Round, The King of Dragons, Super Double Dragon, Sonic Blast Man II, Battletoads in Battlemaniacs,
+    Ms. Pac-Man and Pop'n TwinBee. These also split into two screens.
   - 2 players only: **Super Bomberman: Co-op** and **Donkey Kong Country 1, 2 and 3: Team**, where you play one Kong each and
     Select tags your partner in.
 - **Difficulty** limits the match to easy, medium or hard levels. Ratings live in `challenges/difficulty.ts`.
@@ -103,7 +105,9 @@ Drop the file into `games/`, or any folder inside it. A ROM needs at least one *
   Tiny Toon Wacky Sports, Super Mario Kart, Bust-A-Move, Contra III, F-Zero, Joe & Mac, Kirby Super Star, The Lion King, Mega Man X,
   Mighty Morphin Power Rangers: The Movie, Pocky & Rocky, Rock n' Roll Racing, Super Bomberman 2, Super Buster Bros.,
   Super Castlevania IV, Super Off Road, Super Punch-Out!!, Teenage Mutant Ninja Turtles IV, Tetris Attack, Uniracers, Wild Guns,
-  Zombies Ate My Neighbors.
+  Zombies Ate My Neighbors, Aero Fighters, Arkanoid: Doh It Again, Battletoads in Battlemaniacs, Biker Mice from Mars, Captain Commando,
+  Final Fight 2, Final Fight 3, Knights of the Round, The King of Dragons, Magic Sword, Mr. Do!, Ms. Pac-Man, The Ninja Warriors, Parodius,
+  Pop'n TwinBee, Sonic Blast Man II, Street Racer, Super Chase H.Q., Super Double Dragon, Top Gear 2.
   Genesis: Sonic the Hedgehog 1-3, Sonic 3D Blast, Sonic Spinball, Golden Axe 1-3, Altered Beast, Arcade Classics,
   ACME All-Stars, Aladdin, Castle of Illusion, Dashin' Desperadoes, Dynamite Headdy, Gunstar Heroes, Mean Bean Machine, Mega Bomberman,
   Micro Machines 2, Ristar, Rocket Knight Adventures, Snow Bros, Sonic & Knuckles, Streets of Rage 2, Sunset Riders, Super Smash TV,
@@ -115,7 +119,8 @@ Drop the file into `games/`, or any folder inside it. A ROM needs at least one *
 - **With Claude Code**: ask it to "add challenges for" a game you've put in `games/`. The `add-challenge` skill in
   `.claude/skills/` walks it through finding the levels and the score, and testing them. It's a good guide for people too.
 
-Games without a score pay for something else: damage in the fighting games and Golden Axe, distance in Super Mario Kart, new ground
+Games without a score pay for something else: damage in the fighting games and Golden Axe, distance in Super Mario Kart,
+Top Gear 2, Street Racer and Biker Mice from Mars, new ground
 covered in Earthworm Jim, Aladdin, World of Illusion, Dynamite Headdy and ToeJam & Earl. The Sonic games pay for new ground on top of score and rings.
 
 [docs/game-wishlist.md](docs/game-wishlist.md) is a running list of games that would suit this.

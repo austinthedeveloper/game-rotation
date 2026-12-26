@@ -10,7 +10,8 @@ test('built-in challenges are well formed', () => {
     expect(c.rom).toMatch(/^[0-9a-f]{40}$/);
     expect(c.title && c.group && c.goal && (c.seats ?? [c]).every((s) => s.win || s.damage || s.finish || s.explore || s.outlast || s.race || [s.score].flat().every((spec) => spec?.addr)), c.id).toBeTruthy();
     expect([1, 2, 3], `${c.id} has a difficulty`).toContain(c.difficulty);
-    expect(c.lives || c.dead || c.seats || ['NBA Jam', 'Tiny Toon Wacky Sports', 'ACME All-Stars', 'Uniracers', 'Uniracers: Race', 'Kirby Super Star'].includes(c.group), `${c.id} can detect a death`).toBeTruthy(); // nobody dies in sports, races or a walk
+    const deathless = c.categories.includes('Racing') || c.categories.includes('Sports') || c.group === 'Kirby Super Star'; // a stroll through Dream Land
+    expect(c.lives || c.dead || c.seats || deathless, `${c.id} can detect a death`).toBeTruthy();
     for (const s of c.setup) parseScript(typeof s === 'string' ? s : s.input);
   }
 });

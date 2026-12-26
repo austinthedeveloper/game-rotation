@@ -28,7 +28,6 @@ Clear left-to-right levels that suit the new race rounds.
 | Game | System | Players | Notes |
 | --- | --- | --- | --- |
 | Streets of Rage 1 and 3 | Genesis | 2 | |
-| Final Fight 2 and 3 | SNES | 2 | Unlike Final Fight Guy, two can play |
 | Batman Returns | SNES | 1 | Heavy, satisfying hits |
 | The Death and Return of Superman | SNES | 1 | |
 | X-Men 2: Clone Wars | Genesis | 2 | |
@@ -72,7 +71,6 @@ Clear left-to-right levels that suit the new race rounds.
 | Game | System | Players | Notes |
 | --- | --- | --- | --- |
 | Road Rash II | Genesis | 2 | Punching other riders |
-| Top Gear 2 | Both | 2 | |
 
 ## Odd ones that could be great
 
@@ -86,6 +84,9 @@ Clear left-to-right levels that suit the new race rounds.
 
 Role-playing, strategy and simulation games: Chrono Trigger, Final Fantasy, Phantasy Star, SimCity, Shining Force. They're
 wonderful, and nothing happens in 45 seconds.
+
+Tried on the SNES and left out: Battle Cars (slow), Top Gear (Top Gear 2 does the same with automatic gears) and Space Invaders
+(two players against each other works, but it keeps no score).
 
 ## Done
 

@@ -23,7 +23,10 @@ const EASY = `
   tmnt4-big-apple tmnt4-big-apple-team tmnt4-alleycat-team tmnt4-sewer-team zombies-panic zombies-panic-team zombies-aisle-team
   busters-1 megamanx-highway rangers-street rangers-street-team rangers-market-team joemac-meadow joemac-meadow-team punchout-gabby tetrisattack-endless tetrisattack-trial
   bustamove-1 bustamove-versus kirbystar-breeze kirbystar-gourmet bomberman2-2-1 bomberman2-3-1 bomberman2-4-1 lionking-pridelands
-  uniracers-dragster uniracers-dragster-versus fzero-mute-city offroad-fandango rocknroll-chem`;
+  uniracers-dragster uniracers-dragster-versus fzero-mute-city offroad-fandango rocknroll-chem
+  topgear2-auckland topgear2-loch-ness topgear2-banff streetracer-helmut-1 streetracer-surf-1 streetracer-raphael-1 streetracer-helmut-1-versus streetracer-sumo-san-1-versus streetracer-hodja-1-versus streetracer-frank-1-versus streetracer-suzulu-1-versus streetracer-biff-1-versus
+  finalfight2-hong-kong-team finalfight3-streets finalfight3-streets-team finalfight3-alley-team commando-wall commando-wall-team commando-museum-team dragons-road dragons-road-team knights-village-team blastman-street-team
+  mspacman-mini mspacman-mini-versus mspacman-arcade-versus mspacman-big-versus mspacman-arcade-team mspacman-strange-team mrdo-battle arkanoid-1 twinbee-woods-team`;
 const MEDIUM = `
   sonic1-marble sonic1-spring-yard sonic1-star-light sonic2-chemical-plant sonic2-aquatic-ruin sonic2-casino-night sonic2-oil-ocean
   sonic3-hydrocity sonic3-marble-garden sonic3-carnival-night sonic3-launch-base sonic3d-diamond-dust sonic3d-volcano-valley sonic3d-gene-gadget
@@ -57,7 +60,14 @@ const MEDIUM = `
   megamanx-penguin megamanx-octopus megamanx-armadillo megamanx-eagle rangers-market rangers-harbour rangers-snow rangers-snow-team
   joemac-forest joemac-forest-team joemac-ice joemac-ice-team joemac-bones joemac-bones-team joemac-volcano-team joemac-belly-team pocky-shrine pocky-shrine-team
   punchout-bear punchout-piston bustamove-computer bomberman2-1-1 bomberman2-1-3 bomberman2-1-5 bomberman2-2-3 bomberman2-2-5 bomberman2-3-3 bomberman2-3-5 bomberman2-4-3 bomberman2-4-5
-  lionking-king lionking-hakuna uniracers-switcher uniracers-switcher-versus uniracers-wario uniracers-wario-versus fzero-big-blue fzero-death-wind fzero-sand-ocean`;
+  lionking-king lionking-hakuna uniracers-switcher uniracers-switcher-versus uniracers-wario uniracers-wario-versus fzero-big-blue fzero-death-wind fzero-sand-ocean
+  topgear2-abu-simbel topgear2-bavaria topgear2-athens topgear2-hiroshima topgear2-las-vegas streetracer-sumo-san-1 streetracer-hodja-1 streetracer-frank-1 streetracer-suzulu-1 streetracer-biff-1 bikermice-square-town-versus chasehq-seaside
+  finalfight2-hong-kong finalfight3-alley finalfight3-diner finalfight3-bus finalfight3-junkyard finalfight3-pier finalfight3-bus-team finalfight3-junkyard-team finalfight3-chinatown-team finalfight3-restaurant-team
+  commando-museum commando-old-town commando-circus commando-harbor commando-old-town-team commando-circus-team commando-harbor-team commando-aquarium-team commando-factory-team
+  knights-village knights-desperate knights-desperate-team knights-fort-team knights-tournament-team knights-expedition-team dragons-old-castle dragons-peak dragons-hydra dragons-peak-team dragons-hydra-team dragons-norde-team dragons-giant-team dragons-castle-team
+  ninjawarriors-city ninjawarriors-docks ninjawarriors-subway doubledragon-casino doubledragon-casino-team doubledragon-airport-team doubledragon-runway-team doubledragon-chinatown-team doubledragon-truck-team
+  blastman-street blastman-mall blastman-waterfront blastman-waterfront-team blastman-harbor-team blastman-jungle-team battlemaniacs-mountain battlemaniacs-mountain-team magicsword-village magicsword-floor-5 magicsword-floor-9
+  mspacman-arcade mspacman-big mspacman-strange mrdo-1 mrdo-2 mrdo-4 arkanoid-2 arkanoid-3 arkanoid-5 twinbee-woods parodius-space`;
 const HARD = `
   sonic1-labyrinth sonic1-scrap-brain sonic2-hill-top sonic2-mystic-cave spinball-showdown classics-missiles-fast
   goldenaxe1-stage-4 goldenaxe1-stage-5 goldenaxe1-death-adder goldenaxe2-lava goldenaxe2-gate goldenaxe2-castle
@@ -73,7 +83,8 @@ const HARD = `
   castlevania4-3-1 castlevania4-3-2 castlevania4-4-3 castlevania4-7-1 castlevania4-9-1 zombies-toddler zombies-ants
   wildguns-saloon wildguns-desert wildguns-canyon wildguns-depot wildguns-armory wildguns-mine wildguns-armory-team wildguns-mine-team busters-14 busters-20
   megamanx-chameleon megamanx-mammoth megamanx-kuwanger joemac-volcano joemac-belly punchout-bull punchout-dragon punchout-sandman punchout-clown punchout-macho
-  lionking-graveyard lionking-exile fzero-silence fzero-white-land`;
+  lionking-graveyard lionking-exile fzero-silence fzero-white-land
+  aerofighters-coast arkanoid-8 arkanoid-10 commando-aquarium commando-factory commando-ship finalfight3-chinatown finalfight3-restaurant finalfight3-base finalfight3-furnace dragons-norde dragons-giant dragons-trent dragons-castle dragons-fort dragons-cave knights-fort knights-tournament knights-expedition knights-strange knights-castle knights-strange-team magicsword-floor-13 magicsword-floor-22 magicsword-floor-26 magicsword-floor-30 magicsword-floor-33 mrdo-7 mrdo-10 mspacman-arcade-7 ninjawarriors-tower ninjawarriors-rooftop ninjawarriors-mansion ninjawarriors-snow ninjawarriors-lift ninjawarriors-base blastman-harbor blastman-jungle blastman-cave blastman-base doubledragon-airport doubledragon-runway doubledragon-chinatown doubledragon-dojo doubledragon-truck doubledragon-slums doubledragon-forest doubledragon-hideout doubledragon-slums-team doubledragon-forest-team`;
 
 export const difficulty: Record<string, Difficulty> = Object.fromEntries(
   [EASY, MEDIUM, HARD].flatMap((ids, i) => ids.trim().split(/\s+/).map((id) => [id, (i + 1) as Difficulty])),
