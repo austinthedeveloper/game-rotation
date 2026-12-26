@@ -37,8 +37,11 @@ test('a controller can work the whole page', async ({ game }) => {
   await game.press(0, 'down');
   expect(await game.focused()).toBe('start');
   await game.press(0, 'up');
+  expect(await game.focused()).toMatch(/^rule-/);
+  const menus = ['rounds', 'seconds', 'difficulty', 'category', 'sound'];
+  for (let i = 0; i < 6 && !menus.includes(String(await game.focused())); i++) await game.press(0, 'up');
   const menu = await game.focused();
-  expect(['rounds', 'seconds', 'difficulty', 'category', 'sound']).toContain(menu);
+  expect(menus).toContain(menu);
   const chosen = () => game.page.locator(`#${menu}`).inputValue();
   const before = await chosen();
   await game.press(0, 'a');

@@ -6,9 +6,12 @@ import type { Difficulty, Seat } from '../../../shared/level.ts';
 import type { Console } from '../devices/console.ts';
 import { kindOf, type Device } from '../devices/device.ts';
 import { Presses } from '../devices/input.ts';
+import type { Ghost } from '../match/ghost.ts';
 import { Hud } from '../match/hud.ts';
 import { StickerBook, type StickerId } from '../rules/awards.ts';
 import type { Checkpoints } from '../rules/checkpoints.ts';
+import type { Recording } from '../rules/recording.ts';
+import { pooled } from '../rules/teams.ts';
 import { Records } from './records.ts';
 
 export interface Player {
@@ -53,9 +56,15 @@ export const freshRound = () => ({ ledLate: null, held: 0, pressing: 0, ignored:
 export interface Table {
   console: Console;
   seats: (Seat & { player: Player | null; bot: () => number })[];
+  /** Where it is on the page. */
+  node?: HTMLElement;
+  /** The buttons pressed, for a ghost. */
+  recording?: Recording;
+  /** Hot potato: the one score that everyone here takes turns adding to. */
+  shared?: ScoreKeeper;
   /** For races: where to go back to. */
   checkpoints?: Checkpoints<Uint8Array>;
-  /** Someone here got to the end of the race. */
+  /** Nothing more happens here: someone got to the end of the race, or lost their one life. */
   done?: boolean;
 }
 
@@ -66,10 +75,14 @@ interface Party {
   /** Someone is entering their initials. */
   naming: boolean;
   tables: Table[];
+  /** This match is players 1 and 2 against 3 and 4. */
+  teams: boolean;
+  /** The record holder's run, playing along. */
+  ghost?: Ghost;
   /** Who won each round of this match so far, as lists of player indexes. */
   history: number[][];
 }
-export const party: Party = { players: [], library: { roms: [], challenges: [] }, lobbyOpen: true, naming: false, tables: [], history: [] };
+export const party: Party = { players: [], library: { roms: [], challenges: [] }, lobbyOpen: true, naming: false, tables: [], teams: false, history: [] };
 export const MAX_PLAYERS = 4;
 export const COLORS = ['var(--p1)', 'var(--p2)', 'var(--p3)', 'var(--p4)'];
 export const DIFFICULTIES: Record<Difficulty, string> = { 1: 'Easy', 2: 'Medium', 3: 'Hard' };
@@ -78,6 +91,12 @@ export const records = new Records();
 export const presses = new Presses();
 export const CONFIRM = BIT.a | BIT.b; // the right and bottom buttons, because controllers disagree on which one is A
 export const isBot = (p: Player) => kindOf(p.device) === 'bot';
+
+/** What each player's score is worth in the round: their own, or their team's. */
+export const roundScores = () => {
+  const own = party.players.map((p) => p.keeper.points);
+  return party.teams ? pooled(own) : own;
+};
 
 /** Everyone who isn't a computer player. */
 export const people = () => party.players.filter((p) => !isBot(p));

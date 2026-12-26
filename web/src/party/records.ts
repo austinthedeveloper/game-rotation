@@ -27,6 +27,9 @@ export function votedDown(votes: AllVotes, levels: HasId[]) {
   return tally(votes, levels).net < 0 && bad >= Math.min(2, levels.length);
 }
 
+/** How much likelier votes make a game: doubled for each more up than down, halved for each more down, up to 8 times. */
+export const favor = (votes: AllVotes, levels: HasId[]) => 2 ** Math.max(-3, Math.min(3, tally(votes, levels).net));
+
 export class Records {
   #data: RecordsInfo = { boards: {}, votes: {} };
   get votes() { return this.#data.votes; }
@@ -42,6 +45,8 @@ export class Records {
     this.#data = records;
     return added;
   }
+  /** Offers the buttons pressed for a score that's on a board. The server keeps the best. */
+  async record(level: string, seconds: number, entry: string, run: number[]) { await post('ghosts', { level, seconds, entry, run }); }
   async rename(ids: string[], name: string) { this.#data = (await post('names', { ids, name })).records; }
   async vote(level: string, up: number, down: number) { this.#data = (await post('votes', { level, up, down })).records; }
 }

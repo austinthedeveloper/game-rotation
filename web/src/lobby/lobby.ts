@@ -11,14 +11,16 @@ import { addBot, CONFIRM, isBot, join, leave, MAX_PLAYERS, party, playerOn, pres
 import { settings } from '../party/settings.ts';
 import { fits } from '../rules/rotation.ts';
 import { get } from '../ui/api.ts';
-import { $ } from '../ui/dom.ts';
+import { $, option } from '../ui/dom.ts';
 import { drawCategories, drawGames, everythingOff, playable } from './game-list.ts';
 import { welcome } from './phone-panel.ts';
+import { TWISTS, makeRound, suits, twistsFor, type Round } from '../rules/rounds.ts';
+import { startRules } from './rules-panel.ts';
 import { drawSeats } from './seats.ts';
 import { drawBoards, drawBook, drawTestMenu, testLevel } from './shelf.ts';
 
-/** Starts a match: of one level if it's given one. */
-type Play = (only?: LevelInfo) => void;
+/** Starts a match: of one round if it's given one. */
+type Play = (only?: Round<LevelInfo>) => void;
 let playMatch: Play; // what Start does, from match.ts
 const JOIN = CONFIRM | BIT.x | BIT.y | BIT.start;
 
@@ -114,10 +116,14 @@ function phoneChanged(id: Device, here: boolean) {
 function playTest() {
   const challenge = testLevel();
   if (!challenge) return;
+  const way = $('test-way', 'select').value;
+  const twist = twistsFor(challenge).find((t) => t.id === way);
+  const special = way === 'potato' ? way : twist ? 'twist' : null;
+  if ((way && !special) || !suits(special, challenge)) { $('lobby-note').textContent = 'That level can\'t be played that way.'; return; }
   if (!party.players.length) join('keyboard');
-  while (!fits(challenge, party.players.length) && party.players.length < MAX_PLAYERS) addBot();
+  while ((!fits(challenge, party.players.length) || (special === 'potato' && party.players.length < 2)) && party.players.length < MAX_PLAYERS) addBot();
   drawLobby();
-  if (fits(challenge, party.players.length)) playMatch(challenge);
+  if (fits(challenge, party.players.length)) playMatch({ ...makeRound(challenge, special), twist });
   else $('lobby-note').textContent = `That level is for ${challenge.seats?.length} players.`;
 }
 
@@ -127,6 +133,8 @@ export function startLobby(play: Play) {
   // ?bots=2 starts with computer players already in it
   const bots = Math.min(MAX_PLAYERS, Number(new URLSearchParams(location.search).get('bots')) || 0);
   for (let i = 0; i < bots; i++) addBot();
+  startRules(drawLobby);
+  $('test-way').append(...TWISTS.map((t) => option(t.id, t.name)), option('potato', 'Hot potato'));
   $('start').onclick = () => playMatch();
   $('test-play').onclick = playTest;
   for (const id of ['rounds', 'seconds', 'difficulty', 'category', 'sound']) $(id).onchange = drawLobby;

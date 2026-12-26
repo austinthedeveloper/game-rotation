@@ -8,6 +8,7 @@ import { readGame } from './server/games.ts';
 import { PAGES, TYPES } from './server/pages.ts';
 import { checkSetup } from './server/setup.ts';
 import { Phones } from './server/phones.ts';
+import { Ghosts } from './server/ghosts.ts';
 import { Records } from './server/records.ts';
 import { SYSTEMS } from './shared/systems.ts';
 import { messageOf } from './shared/text.ts';
@@ -17,7 +18,9 @@ const PORT = Number(process.env.PORT) || 4646;
 /** For working on the pages: Vite serves them from their source, and changes show up at once. */
 const DEV = process.argv.includes('--dev');
 const library = new Library();
-const records = new Records(process.env.RECORDS ?? path.join(ROOT, 'data', 'records.json'));
+const scores = process.env.RECORDS ?? path.join(ROOT, 'data', 'records.json');
+const records = new Records(scores);
+const ghosts = new Ghosts(path.join(path.dirname(scores), 'ghosts'));
 const phones = new Phones(Number(process.env.PHONE_PORT) || PORT + 1);
 const LOCAL = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
 const isOneOf = <T extends object>(table: T, key: string): key is Extract<keyof T, string> => Object.hasOwn(table, key);
@@ -43,6 +46,11 @@ const posts: { [K in keyof Posts]: (body: Partial<Posts[K]['body']>) => Posts[K]
     records.rename(ids, name);
     return { records: records.data };
   },
+  ghosts({ level = '', seconds = 0, entry = '', run }) {
+    const scored = boardOf(level, seconds).find((e) => e.id === entry);
+    if (!scored) throw new Error('No such score');
+    return { kept: ghosts.keep(level, seconds, checkLevel(level), scored, run) };
+  },
   votes({ level = '', up = 0, down = 0 }) {
     checkLevel(level);
     records.vote(level, up, down);
@@ -55,9 +63,13 @@ const posts: { [K in keyof Posts]: (body: Partial<Posts[K]['body']>) => Posts[K]
   custom: (level) => library.saveCustom(level),
 };
 
+/** Returns what identifies the level's starting point. */
 function checkLevel(id: string) {
-  if (!library.find(id)) throw new Error('No such level');
+  const level = library.find(id);
+  if (!level) throw new Error('No such level');
+  return path.basename(library.stateFile(level));
 }
+const boardOf = (level: string, seconds: number) => records.data.boards[`${level}:${seconds}`] ?? [];
 
 function sendBytes(res: ServerResponse, status: number, data: string | Buffer, type = 'application/octet-stream') {
   res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
@@ -103,6 +115,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
       const state = challenge && library.stateFile(challenge);
       return state && fs.existsSync(state) ? sendBytes(res, 200, fs.readFileSync(state)) : send(res, 404, { error: 'Start state is not ready' });
     }
+    if (area === 'ghost') return send(res, 200, ghosts.find(id, Number(file), checkLevel(id), boardOf(id, Number(file))));
     if (area === 'core' && isOneOf(SYSTEMS, id)) return sendFile(res, coreFolder(id), file);
     if (vite) return vite.middlewares(req, res);
     return sendFile(res, PAGES, url === '/' ? 'index.html' : url);

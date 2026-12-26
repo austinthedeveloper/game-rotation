@@ -37,7 +37,7 @@ function askName({ device, heading, name }: { device: Device; heading: (Node | s
       dialog.close();
       resolve(answer);
     };
-    dialog.onclose = () => done(null); // Escape
+    dialog.onclose = () => { if (!dialog.open) done(null); }; // Escape. It can also be the one before, closing late
     input.oninput = () => { input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
     $('namer-form').onsubmit = (e) => { e.preventDefault(); if (input.value) done(input.value); };
     $('namer-skip').onclick = () => done(null);

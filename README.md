@@ -58,6 +58,21 @@ your games, the chip data, the browser and your controllers, and says how to fix
   http://localhost:4646/?level=beast-swamp. Level names for the link are the `id`s in `challenges/games/`.
 - `npm start` on another port: set the `PORT` environment variable. Phones use the next port up, or `PHONE_PORT`.
 
+## House rules
+
+Extras that change how a match goes. Each has a switch in the lobby, **Turn all off** gives the plain game, and the browser remembers.
+
+- **Twist rounds**: now and then a round is mirrored, upside down, in a spotlight, has blackouts, or gives everyone one life.
+- **Hot potato**: now and then everyone shares one game and passes it on every ten seconds or so. You keep what you score on your turn.
+- **Last place picks**: every other round, whoever is behind chooses the next game out of three.
+- **Double finale**: the last round is worth twice as much.
+- **Vote for favorites**: games with thumbs up come up more often, and ones with thumbs down less.
+- **Ghosts**: when you play alone, the record holder's run plays along on a small screen. Only for records set since ghosts were added.
+- **Teams**: players 1 and 2 against 3 and 4, with scores added together. This one starts switched off.
+
+Twist and hot potato rounds don't count for the leaderboards. To try one, choose it beside the level under **Test one level**.
+[docs/party-rules.md](docs/party-rules.md) has the details.
+
 ## Races
 
 Entries ending in **: Race** are the same levels with one goal: get to the end first. Everyone has two minutes. Once someone finishes,
@@ -76,7 +91,7 @@ After a round, press **up** or **down** on the d-pad to vote on the game you jus
 **Voted down** there lists the games and single levels with more votes against than for, worst first, and can leave them all out at once. One bad level is listed by itself, not its whole game.
 Nothing is removed by votes alone, and anything left out can be ticked again under **Left out**.
 
-Scores and votes are saved in `data/records.json`, which is never committed.
+Scores and votes are saved in `data/records.json`, and ghosts in `data/ghosts/`. Neither is ever committed.
 
 ## Stickers
 
@@ -143,13 +158,13 @@ covered in Earthworm Jim, Aladdin, World of Illusion, Dynamite Headdy and ToeJam
 | One script per page | `game.ts`, `setup.ts`, `studio.ts`, `phone.ts` |
 | The lobby: seats, the list of games, leaderboards and stickers | `lobby/` |
 | A match: seating, briefing, the round itself, results | `match/` |
-| Rotation and points, stickers, and where racers restart | `rules/` |
+| Rotation and points, stickers, special rounds, teams, and where racers restart | `rules/` |
 | Who's playing, their names and scores, and the lobby's settings | `party/` |
 | Controllers, phones, menus, sound and screens | `devices/` |
 | Page building, QR codes, calling the server | `ui/` |
 | **Server** | `server.ts`, `server/` |
 | Finding games, building starting points | `library.ts`, `games.ts`, `build-state.ts` |
-| Leaderboards and votes | `records.ts` |
+| Leaderboards and votes, and the runs ghosts play | `records.ts`, `ghosts.ts` |
 | Phones as controllers | `phones.ts`, `socket.ts` |
 | **Tools for mapping a new game** | `scripts/` |
 | **Tests, one file per subject** | `test/` |
@@ -166,7 +181,7 @@ in `web/` into `dist/` first. `shared/` is used by both sides.
 | `npm run dev` | The same for working on it: changes to the pages show up at once, and the server restarts when its own files or a level change. The phone page is the exception: restart to see changes to it |
 | `npm run typecheck` | Checks the types, including every field of every level |
 | `npm run lint` | Looks for likely mistakes with ESLint |
-| `npm test` | Runs every test, in about 15 seconds: the rules, and the pages in a hidden Chrome or Edge |
+| `npm test` | Runs every test, in about half a minute: the rules, and the pages in a hidden Chrome or Edge |
 | `npm test -- --project rules` | Just the rules, in about a second |
 | `npm run check` | Plays the levels, see below |
 | `npm run tool scripts/<name>.ts` | Runs one of the tools |
@@ -185,4 +200,4 @@ Both emulator cores are licensed for **non-commercial use only**.
 
 ## Plans
 
-[Arcade games](docs/more-systems.md)
+[Arcade games](docs/more-systems.md), and [other ideas](docs/party-rules.md#later)

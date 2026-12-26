@@ -7,6 +7,7 @@ import { steer } from '../devices/menu.ts';
 import { COLORS, CONFIRM, isBot, party, playerOn, presses, type Player } from '../party/party.ts';
 import { stickerFor, type Award, type Sticker } from '../rules/awards.ts';
 import { places } from '../rules/rotation.ts';
+import { teamOf } from '../rules/teams.ts';
 import { $, el } from '../ui/dom.ts';
 
 /** A player's colour and number, the same everywhere they appear. No player means a computer filling a seat. */
@@ -73,12 +74,12 @@ export function waitForContinue(button: HTMLButtonElement, ms = Infinity, { butt
   });
 }
 
-/** Lets any player work the buttons on the card. Returns a function that stops it. */
-export function steerCard() {
+/** Lets any player, or just the one, work the buttons on the card. Returns a function that stops it. */
+export function steerCard(by?: Player) {
   presses.reset();
   const timer = setInterval(() => {
     for (const [device, mask] of presses.poll()) {
-      if (playerOn(device) < 0) continue;
+      if (by ? by.device !== device : playerOn(device) < 0) continue;
       if (mask & BIT.start) $('card').querySelector<HTMLElement>('.primary')?.click();
       else steer($('card'), mask);
     }
@@ -86,13 +87,15 @@ export function steerCard() {
   return () => clearInterval(timer);
 }
 
-/** Resolves to whichever of these buttons on the card gets pressed. */
-export function choose(...buttons: HTMLButtonElement[]) {
+/** Resolves to whichever of these buttons on the card gets pressed, by anyone unless `by` says who. After `ms` it's the one in focus. */
+export function choose(buttons: HTMLButtonElement[], { by, ms }: { by?: Player; ms?: number } = {}) {
   buttons[0].focus();
   document.documentElement.classList.add('steering');
   return new Promise<HTMLButtonElement>((resolve) => {
-    const stop = steerCard();
-    for (const button of buttons) button.onclick = () => { stop(); resolve(button); };
+    const stop = steerCard(by);
+    const done = (button: HTMLButtonElement) => { stop(); clearTimeout(timer); resolve(button); };
+    const timer = ms === undefined ? undefined : setTimeout(() => done(buttons.find((b) => b === document.activeElement) ?? buttons[0]), ms);
+    for (const button of buttons) button.onclick = () => done(button);
   });
 }
 
@@ -113,7 +116,7 @@ export interface Row { player: number; place: number; cells: (string | number)[]
 export function board(heads: string[], rows: Row[]) {
   const list = el('ol', {}, ...rows.map(({ player, place, cells }) => {
     const li = el('li', {}, el('span', { className: 'place', textContent: place }),
-      el('span', { className: 'who' }, plate(player), el('small', { textContent: isBot(party.players[player]) ? 'Computer' : party.players[player].name ?? '' })),
+      el('span', { className: 'who' }, plate(player), el('small', { textContent: [party.teams && `Team ${teamOf(player) + 1}`, isBot(party.players[player]) ? 'Computer' : party.players[player].name].filter(Boolean).join(', ') })),
       ...cells.map((text) => el('span', { textContent: text })));
     li.style.setProperty('--c', COLORS[player]);
     return li;

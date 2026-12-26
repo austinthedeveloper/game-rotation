@@ -6,7 +6,9 @@ import { chromium, type Browser, type BrowserContext, type Page, type WebSocketR
 import { expect, inject, test as base } from 'vitest';
 import type { Check, CustomLevel, ForPhone, FromPhones, LevelInfo, PhonesInfo, Posts } from '../../shared/api.ts';
 import type { Button } from '../../shared/buttons.ts';
+import { Ghosts } from '../../server/ghosts.ts';
 import { Records } from '../../server/records.ts';
+import type { RuleId } from '../../web/src/party/house-rules.ts';
 import { BAD, coreScript, LEVELS, romsFor, START } from './cartridge.ts';
 
 /** Where each button is on a controller, as browsers number them. */
@@ -46,11 +48,13 @@ export class Game {
   readonly problems: string[] = [];
   /** The real leaderboards, in a file of their own. */
   readonly records: Records;
+  readonly ghosts: Ghosts;
   #phones?: WebSocketRoute;
 
   constructor(page: Page, folder: string) {
     this.page = page;
     this.records = new Records(path.join(folder, 'records.json'));
+    this.ghosts = new Ghosts(path.join(folder, 'ghosts'));
   }
 
   static async create(context: BrowserContext, folder: string) {
@@ -64,11 +68,12 @@ export class Game {
       globalThis.testPads = [null, null, null, null];
       Object.defineProperty(navigator, 'getGamepads', { value: () => globalThis.testPads });
     });
-    await page.route(/\/(api|rom|state|core)\//, async (route) => {
+    await page.route(/\/(api|rom|state|core|ghost)\//, async (route) => {
       if (!game.online) return route.abort();
       const request = route.request();
       const [, area, what, file = ''] = new URL(request.url()).pathname.split('/');
       if (area === 'rom') return route.fulfill({ body: game.bad.has(what) ? BAD : Buffer.alloc(512) });
+      if (area === 'ghost') return route.fulfill({ json: game.ghosts.find(what, Number(file), '', game.records.data.boards[`${what}:${file}`] ?? []) });
       if (area === 'state') return game.levels.some((c) => c.id === what && c.ready) ? route.fulfill({ body: START }) : route.fulfill({ status: 404, json: { error: 'Start state is not ready' } });
       if (area === 'core') return file.endsWith('.js') ? route.fulfill({ contentType: 'text/javascript', body: coreScript(what) }) : route.fulfill({ body: Buffer.alloc(8) });
       if (request.method() === 'GET') return route.fulfill({ json: game.#get(what) });
@@ -99,6 +104,10 @@ export class Game {
         const { level, seconds, scores } = sent as Posts['scores']['body'];
         return { added: this.records.add(level, seconds, scores).added, records: this.records.data };
       }
+      case 'ghosts': {
+        const { level, seconds, entry, run } = sent as Posts['ghosts']['body'];
+        return { kept: this.ghosts.keep(level, seconds, '', this.records.data.boards[`${level}:${seconds}`].find((e) => e.id === entry)!, run) };
+      }
       case 'names': {
         const { ids, name } = sent as Posts['names']['body'];
         this.records.rename(ids, name);
@@ -122,7 +131,10 @@ export class Game {
     }
   }
 
-  async open(address = '/') {
+  /** Goes to a page, with only these house rules on. Null leaves them as they come. */
+  async open(address = '/', rules: RuleId[] | null = []) {
+    const all: RuleId[] = ['twists', 'potato', 'picks', 'finale', 'votes', 'ghosts', 'teams'];
+    if (rules) await this.page.addInitScript((chosen) => { localStorage.setItem('game-rotation:rules', chosen); }, JSON.stringify(Object.fromEntries(all.map((id) => [id, rules.includes(id)]))));
     await this.page.goto(inject('address') + address);
     if (/^\/(\?|$)/.test(address)) await expect.poll(() => this.text('#chosen')).not.toBe(''); // the levels are in
   }

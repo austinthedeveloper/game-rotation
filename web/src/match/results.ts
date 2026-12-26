@@ -3,11 +3,13 @@ import { BIT } from '../../../shared/buttons.ts';
 import { scoreText } from '../../../shared/challenge.ts';
 import type { LevelInfo } from '../../../shared/api.ts';
 import { ask, nameOf } from '../party/namer.ts';
-import { book, isBot, numberOf, party, people, records, type Player } from '../party/party.ts';
+import { book, isBot, numberOf, party, people, records, roundScores, type Player } from '../party/party.ts';
+import type { Round } from '../rules/rounds.ts';
+import { teamOf } from '../rules/teams.ts';
 import { boardLength, QUICK } from '../party/settings.ts';
 import { count as plural } from '../../../shared/text.ts';
 import { matchStickers, roundStickers, type Award } from '../rules/awards.ts';
-import { places, roundPoints, roundsWon } from '../rules/rotation.ts';
+import { places, ranks, roundPoints, roundsWon } from '../rules/rotation.ts';
 import { $, el, wait } from '../ui/dom.ts';
 import { board, boardRows, choose, plate, reorder, roundStrip, showCard, stickerRow, timeBar, waitForContinue, type Row } from './cards.ts';
 
@@ -24,13 +26,14 @@ function give(stickers: Award[]) {
  * Puts everyone's score on the level's leaderboard. On a shared screen it only counts against people, or alone, because
  * beating the computer is too easy. Returns the best from before, and which entries are whose.
  */
-async function saveScores(challenge: LevelInfo) {
+async function saveScores({ level: challenge, special }: Round<LevelInfo>) {
   const seconds = boardLength(challenge);
   const humans = people();
   const scored = challenge.seats && party.players.length > 1 && humans.length < party.players.length ? [] : humans.filter((p) => p.keeper.points > 0);
   const mine = new Map<string, number>();
   let before = 0;
   if (QUICK) return { before, mine, scored, board: [] };
+  if (special) return { before: records.board(challenge.id, seconds).at(0)?.score ?? 0, mine, scored: [], board: [] }; // it was no ordinary round
   try {
     // before there were leaderboards, each browser kept one best score
     const key = `best:${challenge.id}:${seconds}`;
@@ -40,6 +43,9 @@ async function saveScores(challenge: LevelInfo) {
     if (scored.length) {
       const added = await records.add(challenge.id, seconds, scored.map((p) => ({ name: nameOf(p), score: p.keeper.points })));
       added.forEach((id, i) => { if (id) { mine.set(id, numberOf(scored[i])); scored[i].entries.push(id); } });
+      const best = mine.get(records.board(challenge.id, seconds).at(0)?.id ?? '');
+      const recording = best === undefined ? undefined : party.tables.find((t) => t.seats[0].player === party.players[best])?.recording;
+      if (recording) await records.record(challenge.id, seconds, records.board(challenge.id, seconds)[0].id, recording.run);
     }
   } catch (e) { console.warn('Scores not saved:', e); }
   return { before, mine, scored, board: records.board(challenge.id, seconds) };
@@ -86,16 +92,20 @@ function recordText(challenge: LevelInfo, oldBest: number, newBest: number, solo
   return newBest === oldBest ? `Level with the best so far: ${number(oldBest)}.` : `${number(oldBest - newBest)} short of the best so far, ${number(oldBest)}.`;
 }
 
+/** Everyone's place, going by totals like these. */
+const standing = (totals: number[]) => (party.teams ? ranks : places)(totals);
+
 /** Adds the round to everyone's match. Returns what to show of it, best first. */
-function addRound(scores: number[], index: number, oldBest: number) {
+function addRound(own: number[], index: number, oldBest: number, worth: number) {
+  const scores = roundScores();
   const solo = scores.length === 1;
   const top = Math.max(...scores);
-  const points = roundPoints(scores, solo ? oldBest : 0);
-  const place = places(scores);
+  const points = roundPoints(scores, solo ? oldBest : 0).map((n) => n * worth);
+  const place = standing(scores);
   party.players.forEach((p, i) => { p.total += points[i]; p.deaths += p.keeper.deaths; });
   party.history[index] = top > 0 ? [...scores.keys()].filter((i) => scores[i] === top && (!solo || top > oldBest)) : [];
   return party.players.map((p, i): Row => ({
-    player: i, place: place[i], cells: [p.hud.scoreText(scores[i]), `+${points[i].toLocaleString()}`, p.total.toLocaleString()],
+    player: i, place: place[i], cells: [p.hud.scoreText(own[i]), `+${points[i].toLocaleString()}`, p.total.toLocaleString()],
   })).sort((a, b) => a.place - b.place);
 }
 
@@ -107,7 +117,7 @@ const roundAwards = (challenge: LevelInfo, scores: number[], oldBest: number) =>
 
 /** Turns the round's scores into the match's standings, sliding the rows into their new order. */
 function showStandings(title: HTMLElement, standings: HTMLElement, rows: Row[]) {
-  const overall = places(party.players.map((p) => p.total));
+  const overall = standing(party.players.map((p) => p.total));
   title.textContent = 'Standings';
   const order = [...rows.keys()].sort((a, b) => overall[rows[a].player] - overall[rows[b].player]);
   reorder(standings, order, (i) => overall[rows[i].player]);
@@ -116,13 +126,15 @@ function showStandings(title: HTMLElement, standings: HTMLElement, rows: Row[]) 
 const STAY = QUICK ? 1500 : 9000; // how long the scores stay up
 
 /** @param after what comes next, for the button */
-export async function showResults(challenge: LevelInfo, index: number, count: number, after: string) {
+export async function showResults(round: Round<LevelInfo>, index: number, count: number, afterwards: () => string) {
+  const { level: challenge, special, worth } = round;
   const solo = party.players.length === 1;
   const scores = party.players.map((p) => p.keeper.points);
-  const { before: oldBest, mine, scored, board: tops } = await saveScores(challenge);
+  const { before: oldBest, mine, scored, board: tops } = await saveScores(round);
   const newBest = Math.max(0, ...scored.map((p) => p.keeper.points));
-  const given = count > 1 ? roundAwards(challenge, scores, oldBest) : []; // testing a level earns none
-  const rows = addRound(scores, index, oldBest);
+  const given = count > 1 ? roundAwards(challenge, scores, special ? 0 : oldBest) : []; // testing a level earns none
+  const rows = addRound(scores, index, oldBest, worth);
+  const after = afterwards();
   $('bar-strip').replaceChildren(roundStrip(count, index));
 
   const title = el('h2', { textContent: `Round ${index + 1} complete` });
@@ -131,7 +143,8 @@ export async function showResults(challenge: LevelInfo, index: number, count: nu
   const columns = el('div', { className: 'columns' }, standings.node);
   if (leaders.length) columns.append(el('section', { className: 'tops' }, el('h3', { textContent: 'Leaderboard' }), el('ol', { className: 'top' }, ...boardRows(challenge, leaders, mine))));
   const rule = index || solo ? '' : challenge.finish ? 'First to the end earns 1,000, and the rest by how close they were.' : 'The best score earns 1,000. Half of it earns 500.';
-  const text = [recordText(challenge, oldBest, newBest, solo), rule].filter(Boolean).join(' ');
+  const kept = special ? 'Special rounds stay off the leaderboards.' : recordText(challenge, oldBest, newBest, solo);
+  const text = [kept, party.teams && !index ? 'Partners add their scores together.' : '', rule].filter(Boolean).join(' ');
   const vote = ballot();
   const go = el('button', { className: 'primary', textContent: after });
   showCard(title, columns, ...(given.length ? [stickerRow(given)] : []), el('p', { textContent: text }), ...(people().length ? [vote.node] : []), timeBar(900 + STAY), go);
@@ -150,20 +163,21 @@ export async function showFinal() {
     players: party.players.map((p) => ({ bot: isBot(p), total: p.total, halfway: p.halfway, deaths: p.deaths, presses: p.presses, earned: p.stickers.length })),
   }));
   const totals = party.players.map((p) => p.total);
-  const place = places(totals);
+  const place = standing(totals);
   const won = roundsWon(party.history, party.players.length);
   const rows = party.players.map((p, i): Row => ({ player: i, place: place[i], cells: [won[i], p.total.toLocaleString()] }))
     .sort((a, b) => a.place - b.place);
   const winners = rows.filter((r) => r.place === 1);
+  const tied = winners.length > 1 && !(party.teams && winners.every((r) => teamOf(r.player) === teamOf(winners[0].player)));
   const solo = party.players.length === 1;
   const runnerUp = rows.find((r) => r.place > 1);
   const margin = runnerUp ? totals[winners[0].player] - totals[runnerUp.player] : 0;
   const heading = el('h2', { className: 'champion' });
   if (solo) heading.textContent = `${totals[0].toLocaleString()} points`;
-  else heading.append(...winners.map((r) => plate(r.player)), winners.length > 1 ? 'tie' : 'wins');
+  else heading.append(...winners.map((r) => plate(r.player)), tied ? 'tie' : winners.length > 1 ? 'win' : 'wins');
   const bests = solo && !isBot(party.players[0]);
   const detail = solo ? (bests ? `Out of a possible ${(1000 * party.history.length).toLocaleString()}, measured against your own bests.` : '')
-    : winners.length > 1 ? 'Nothing between them.' : `By ${plural(margin, 'point')}.`;
+    : tied ? 'Nothing between them.' : `By ${plural(margin, 'point')}.`;
   const again = el('button', { className: 'primary', textContent: 'Rematch' });
   const back = el('button', { textContent: 'Back to lobby' });
   const actions = el('div', { className: 'actions' }, again, back);
@@ -171,5 +185,5 @@ export async function showFinal() {
     ...(given.length ? [stickerRow(given)] : []), actions);
   $('card').classList.add('finale');
   await wait(1800); // the reveal, and so mashing doesn't skip it
-  return await choose(again, back) === again;
+  return await choose([again, back]) === again;
 }

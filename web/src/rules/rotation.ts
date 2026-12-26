@@ -1,9 +1,16 @@
 // Pure game rules: which challenge comes next, and how raw scores become round points.
 import type { Level } from '../../../shared/level.ts';
 
-/** Picks `count` challenges. Games take turns before repeating; levels don't repeat until all are used. */
-export function buildRotation<C extends { group: string }>(challenges: C[], count: number, random = Math.random) {
-  const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)];
+/**
+ * Picks `count` challenges. Games take turns before repeating; levels don't repeat until all are used.
+ * `weigh` makes a game or level likelier than others, going by its levels.
+ */
+export function buildRotation<C extends { group: string }>(challenges: C[], count: number, random = Math.random, weigh: (levels: C[]) => number = () => 1) {
+  /** Picks one, the heavier the likelier. */
+  const pick = <T>(list: T[], weight: (one: T) => number) => {
+    let left = random() * list.reduce((sum, one) => sum + weight(one), 0);
+    return list.find((one) => (left -= weight(one)) < 0) ?? list[list.length - 1];
+  };
   const games = [...Map.groupBy(challenges, (c) => c.group)].map(([group, all]) => ({ group, all, left: all, plays: 0 }));
   const rotation: C[] = [];
   if (!games.length) return rotation;
@@ -11,9 +18,9 @@ export function buildRotation<C extends { group: string }>(challenges: C[], coun
     const last = rotation.at(-1)?.group;
     const options = games.filter((g) => g.group !== last || games.length === 1);
     const fewest = Math.min(...options.map((g) => g.plays));
-    const game = pick(options.filter((g) => g.plays === fewest));
+    const game = pick(options.filter((g) => g.plays === fewest), (g) => weigh(g.all));
     if (!game.left.length) game.left = game.all;
-    const challenge = pick(game.left);
+    const challenge = pick(game.left, (c) => weigh([c]));
     game.left = game.left.filter((c) => c !== challenge);
     game.plays++;
     rotation.push(challenge);
@@ -33,6 +40,11 @@ export function roundPoints(scores: number[], target = 0) {
 /** 1-based places; ties share a place. */
 export function places(totals: number[]) {
   return totals.map((t) => 1 + totals.filter((o) => o > t).length);
+}
+
+/** The same without gaps, for teams: partners always tie. */
+export function ranks(totals: number[]) {
+  return totals.map((t) => 1 + new Set(totals.filter((o) => o > t)).size);
 }
 
 /** How many rounds each player won. `history` has the winners of each round; a shared win counts for everyone in it. */

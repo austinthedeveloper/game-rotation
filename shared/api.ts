@@ -22,6 +22,8 @@ export interface Posts {
   scores: { body: { level: string; seconds: number; scores: NewScore[] }; answer: { added: (string | null)[]; records: RecordsInfo } };
   /** Puts a name on scores that were saved without one. */
   names: { body: { ids: string[]; name: string }; answer: { records: RecordsInfo } };
+  /** The buttons pressed for a score that's on a board, to play against. */
+  ghosts: { body: { level: string; seconds: number; entry: string; run: number[] }; answer: { kept: boolean } };
   votes: { body: Votes & { level: string }; answer: { records: RecordsInfo } };
   /** Lets phones in, or shuts them out. */
   phones: { body: { on: boolean }; answer: PhonesInfo };
@@ -65,6 +67,8 @@ export type SavedLevel = Omit<Challenge, 'setup' | 'categories' | 'custom'>;
 /** A place on a leaderboard. `at` is when it was set. */
 export interface Entry { id: string; name: string; score: number; at: number }
 export type NewScore = Pick<Entry, 'name' | 'score'>;
+/** The best recorded run on a board, from /ghost/ and the level, and the round length. The run is as rules/recording.ts writes it. */
+export interface Ghost { name: string; score: number; run: number[] }
 export interface Votes { up: number; down: number }
 
 /** The answer from /api/records. Boards go by "level:seconds" and are sorted best first. Votes go by level. */
