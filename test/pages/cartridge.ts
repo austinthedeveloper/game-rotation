@@ -11,6 +11,9 @@ const LIVES = 3;
 export const START = Buffer.alloc(64);
 for (const at of [0, 16, 32, 48]) START[at + 2] = LIVES;
 
+/** A game this can't load. */
+export const BAD = Buffer.alloc(512, 255);
+
 /** Runs in the page, so it can't use anything from outside. `swapped` is for the Genesis: see systems.ts. */
 function createCore(swapped: boolean): Core {
   const SIZE = 0x10000, STATE = 64, WIDTH = 64, HEIGHT = 56, PICTURE = SIZE;
@@ -20,6 +23,7 @@ function createCore(swapped: boolean): Core {
   const callbacks: ((...args: number[]) => unknown)[] = [() => 0];
   let environment = 0, video = 0, held = 0, free = PICTURE + WIDTH * HEIGHT * 2;
   const before = new Map<string, boolean>();
+  let loaded = false;
   const at = (address: number) => (swapped ? address ^ 1 : address);
   const add = (address: number, by: number) => { bytes[at(address)] = Math.min(255, bytes[at(address)] + by); };
   const ends = { points: 1, lives: 2, won: 3, along: 4 }; // the second byte of the points is enough
@@ -39,11 +43,12 @@ function createCore(swapped: boolean): Core {
     _retro_set_input_state(callback) { held = callback; },
     _retro_set_controller_port_device() {},
     _retro_init() { words[PICTURE >> 2] = 2; callbacks[environment](10, PICTURE); }, // 16-bit color
-    _retro_load_game: () => 1,
-    _retro_unload_game() {},
+    _retro_load_game(info) { loaded = bytes[words[(info >> 2) + 1]] !== 255; bytes.fill(0, 0, SIZE); return Number(loaded); }, // see BAD
+    _retro_unload_game() { loaded = false; },
     _retro_reset() { bytes.fill(0, 0, SIZE); },
     _retro_get_system_av_info(info) { const view = new DataView(buffer, info); view.setFloat64(24, 60, true); view.setFloat64(32, 32000, true); },
     _retro_run() {
+      if (!loaded) throw new Error('There is no game in');
       for (let port = 0; port < 4; port++) {
         const base = port * 16;
         const down = (id: number) => Boolean(callbacks[held](port, 1, 0, id));

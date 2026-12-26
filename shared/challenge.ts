@@ -198,8 +198,10 @@ export class ScoreKeeper {
 
     if (c.explore) {
       const square = this.#square(ram, c.explore);
-      if (!this.#explored.has(square)) this.points += c.explore.points;
-      this.#explored.add(square);
+      if (!this.#explored.delete(square)) this.points += c.explore.points;
+      this.#explored.add(square); // last, so the first one is the longest ago
+      const [oldest] = this.#explored;
+      if (this.#explored.size > (c.explore.memory ?? Infinity)) this.#explored.delete(oldest);
     }
 
     if (c.race) {

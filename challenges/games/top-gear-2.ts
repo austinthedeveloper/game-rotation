@@ -2,7 +2,7 @@
 import { both, wordLe } from '../helpers.ts';
 import type { Level, Seat } from '../../shared/level.ts';
 
-const car = (pad: number, name: string, addr: string): Seat => ({ pad, name, explore: { x: wordLe(addr), cell: 4, points: 25 } });
+const car = (pad: number, name: string, addr: string): Seat => ({ pad, name, explore: { x: wordLe(addr), cell: 4, points: 25, memory: 40 } });
 
 const race = (id: string, title: string, country: number): Level => ({
   id: `topgear2-${id}`, rom: '8ac5dab79b319deb525de73f9a51877df7a7ed9f', group: 'Top Gear 2', title,

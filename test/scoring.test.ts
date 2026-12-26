@@ -73,6 +73,19 @@ test('exploring pays once for each new square, even after a restart', () => {
   expect(k.points).toBe(20);
 });
 
+test('with a short memory, another lap pays again but driving in circles doesn\'t', () => {
+  const drive = (spots: number[]) => {
+    const ram = new Uint8Array(1);
+    const k = new ScoreKeeper({ explore: { x: { addr: '0', size: 1 }, cell: 1, points: 10, memory: 3 } });
+    k.sync(ram);
+    for (const spot of spots) { ram[0] = spot; k.update(ram); }
+    return k.points;
+  };
+  expect(drive([1, 2, 3, 4, 5])).toBe(50);
+  expect(drive([1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5])).toBe(110);
+  expect(drive([1, 2, 1, 0, 1, 2, 1, 0])).toBe(20);
+});
+
 test('racing pays for distance, not for going backwards or a counter updating late', () => {
   const ram = Uint8Array.from([127, 28, 30]); // just behind the start line, 30 stretches to a lap
   const k = new ScoreKeeper({ race: { lap: '0', spot: '1', spots: '2', points: 10 } });

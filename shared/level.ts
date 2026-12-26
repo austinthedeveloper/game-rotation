@@ -47,6 +47,8 @@ export interface Explore {
   area?: ValueSpec;
   cell: number;
   points: number;
+  /** Remember only this many squares, so another lap pays again. It has to be well under a lap. Without it, they're all remembered. */
+  memory?: number;
 }
 
 /**

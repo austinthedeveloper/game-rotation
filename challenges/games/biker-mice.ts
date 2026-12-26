@@ -3,7 +3,7 @@ import { both, wordLe } from '../helpers.ts';
 import type { Level, Seat } from '../../shared/level.ts';
 
 const bike = (pad: number, x: string, y: string): Seat => ({
-  pad, explore: { x: wordLe(x), y: wordLe(y), cell: 128, points: 25 },
+  pad, explore: { x: wordLe(x), y: wordLe(y), cell: 128, points: 25, memory: 8 },
 });
 
 export default [

@@ -105,7 +105,7 @@ function watchDevices() {
 
 function phoneChanged(id: Device, here: boolean) {
   // scanning the code is asking to play, so take a seat straight away
-  if (here && party.lobbyOpen && playerOn(id) < 0) join(id);
+  if (here && party.lobbyOpen && playerOn(id) < 0) join(id, names.get(id));
   if (here) welcome(deviceName(id));
   if (party.lobbyOpen) drawLobby(); else tellPhones(playerOn);
 }

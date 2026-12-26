@@ -7,7 +7,7 @@ import { expect, inject, test as base } from 'vitest';
 import type { Check, CustomLevel, ForPhone, FromPhones, LevelInfo, PhonesInfo, Posts } from '../../shared/api.ts';
 import type { Button } from '../../shared/buttons.ts';
 import { Records } from '../../server/records.ts';
-import { coreScript, LEVELS, romsFor, START } from './cartridge.ts';
+import { BAD, coreScript, LEVELS, romsFor, START } from './cartridge.ts';
 
 /** Where each button is on a controller, as browsers number them. */
 const PAD: Record<Button, number> = { b: 0, a: 1, y: 2, x: 3, l: 4, r: 5, select: 8, start: 9, up: 12, down: 13, left: 14, right: 15 };
@@ -33,6 +33,8 @@ export class Game {
   levels: LevelInfo[] = [LEVELS.meadow, LEVELS.caves, LEVELS.harbor];
   /** What the Setup page is told. */
   checks: Check[] = [];
+  /** Ids of the games that won't load. */
+  readonly bad = new Set<string>();
   /** Whether the server answers. */
   online = true;
   phonesInfo: PhonesInfo = { on: false, port: 4647, code: 'WXYZ', addresses: ['192.168.1.5', '10.0.0.5'], connected: 0 };
@@ -66,7 +68,7 @@ export class Game {
       if (!game.online) return route.abort();
       const request = route.request();
       const [, area, what, file = ''] = new URL(request.url()).pathname.split('/');
-      if (area === 'rom') return route.fulfill({ body: Buffer.alloc(512) });
+      if (area === 'rom') return route.fulfill({ body: game.bad.has(what) ? BAD : Buffer.alloc(512) });
       if (area === 'state') return game.levels.some((c) => c.id === what && c.ready) ? route.fulfill({ body: START }) : route.fulfill({ status: 404, json: { error: 'Start state is not ready' } });
       if (area === 'core') return file.endsWith('.js') ? route.fulfill({ contentType: 'text/javascript', body: coreScript(what) }) : route.fulfill({ body: Buffer.alloc(8) });
       if (request.method() === 'GET') return route.fulfill({ json: game.#get(what) });

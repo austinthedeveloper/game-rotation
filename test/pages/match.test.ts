@@ -212,3 +212,32 @@ test('a game that will not load says why and goes back to the lobby', async ({ g
   expect(game.problems.length).toBeGreaterThan(0);
   game.problems.length = 0;
 });
+
+test('after a game jams, the others still play', async ({ game }) => {
+  game.levels = [LEVELS.meadow, LEVELS.dash];
+  game.bad.add('dash');
+  await game.open();
+  await game.plugIn(0);
+  await game.press(0, 'a');
+  const tryOut = async (level: string) => {
+    await game.page.evaluate(() => { document.querySelector<HTMLDetailsElement>('#test')!.open = true; });
+    await game.page.selectOption('#test-level', level);
+    await game.page.click('#test-play');
+  };
+  for (const jams of [false, true, false]) {
+    await tryOut(jams ? 'dash' : 'meadow');
+    if (jams) {
+      await game.says('#card', 'That game jammed');
+      await game.press(0, 'a');
+    } else {
+      await game.begin();
+      await game.press(0, 'a', 2);
+      await game.says('.hud', '20');
+      await game.key('Escape');
+      await game.page.getByText('Quit to lobby').click();
+    }
+    await expect.poll(() => game.visible('#lobby')).toBe(true);
+  }
+  expect(game.problems.length).toBeGreaterThan(0); // from the jam
+  game.problems.length = 0;
+});

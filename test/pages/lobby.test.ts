@@ -220,3 +220,16 @@ test('leaderboards and the sticker book show what there is', async ({ game }) =>
   await game.says('#board', /1\s*ZOE\s*900\s*2\s*AUS\s*700/);
   await game.says('#found', /^0 of \d+$/);
 });
+
+test('a phone that drops out for a moment keeps its name', async ({ game }) => {
+  await game.open();
+  await game.fromPhone({ phone: 1, fresh: true });
+  await game.page.click('#seat-0');
+  await game.fromPhone({ phone: 1, mask: BIT.start });
+  await game.fromPhone({ phone: 1, mask: 0 });
+  await game.says('#slots', 'Name: AAA');
+  await game.fromPhone({ gone: 1 });
+  await expect.poll(() => game.text('#slots')).not.toContain('AAA');
+  await game.fromPhone({ phone: 1, fresh: true });
+  await game.says('#slots', 'Name: AAA');
+});

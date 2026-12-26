@@ -29,6 +29,7 @@ export async function playMatch(only?: LevelInfo) {
     else while (await playRounds(buildRotation(playable(), settings.rounds), 'Final standings') && await showFinal());
   } catch (e) {
     console.error(e);
+    for (const p of party.players) { p.console?.speaker.clear(); p.console = undefined; } // a crashed emulator stays broken, so start fresh ones
     const back = el('button', { className: 'primary', textContent: 'Back to lobby' });
     showCard(el('h2', { textContent: 'That game jammed' }), el('p', { textContent: messageOf(e) }), back);
     await waitForContinue(back);

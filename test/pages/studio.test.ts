@@ -1,5 +1,6 @@
 import type { CustomLevel } from '../../shared/api.ts';
 import { readValue } from '../../shared/challenge.ts';
+import { LEVELS } from './cartridge.ts';
 import { expect, test } from './game.ts';
 
 test('a level can be made by playing and searching for the score, then deleted', async ({ game }) => {
@@ -30,4 +31,20 @@ test('a level can be made by playing and searching for the score, then deleted',
   game.page.on('dialog', (dialog) => { void dialog.accept(); });
   await game.page.click('#mine button');
   await game.says('#mine', 'None yet');
+});
+
+test('a game that won\'t load doesn\'t spoil the one before it', async ({ game }) => {
+  game.levels = [LEVELS.meadow, LEVELS.dash];
+  game.bad.add('dash');
+  await game.open('/studio.html');
+  await game.plugIn(0);
+  for (const [name, note] of [['Meadow', 'Controller or keyboard'], ['Dash', 'could not load'], ['Meadow', 'Controller or keyboard']]) {
+    await game.page.selectOption('#rom', { label: name });
+    await game.says('#note', note);
+    expect(await game.page.locator('#mark').isDisabled()).toBe(name === 'Dash');
+    await game.press(0, 'a', 2);
+  }
+  await game.page.fill('#score', '2');
+  await game.page.click('#score-form button');
+  await game.says('#score-out', 'Best guess reads 2');
 });

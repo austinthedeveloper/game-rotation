@@ -110,6 +110,7 @@ builders at the end of `super-mario.ts` and `sonic.ts`.
   `firmware: 'dsp1b'` to the challenge. Never look for chip data or ROMs online: the user has to supply their own.
 - **A setup works in `explore.ts` but not built**: check `pads` is the same in both. It changes the timing.
 - **Points jump at a restart**: the display is being redrawn. Set `maxGain` just above the biggest real award.
+- **A racing game stops paying on the second lap**: `explore` remembers every square, so set `memory` well under a lap (`top-gear-2.ts`).
 - **The computer player can't play it**: give the challenge a `bot`, like Mario Kart's, which holds the accelerator.
 - **Scrambled graphics after setting a byte**: the game loads that artwork at a certain moment, often when the player appears.
   Hold the byte from before then (`altered-beast.ts`).

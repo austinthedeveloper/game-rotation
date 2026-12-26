@@ -96,6 +96,7 @@ async function insert(id: string) {
     say('Loading');
     const { system, name } = game;
     const [bytes] = await Promise.all([fetchRom(id), machine.prepare(system)]);
+    romId = null; // nothing runs if this one won't load
     machine.insert({ system, rom: id }, bytes);
     romId = id;
     $('screen').replaceChildren(machine.canvas);
@@ -106,7 +107,7 @@ async function insert(id: string) {
     $('group', 'input').value = name;
     say('Controller or keyboard: arrows, Z X A S for B A Y X, Enter for Start.');
     $('rom').blur();
-  } catch (e) { say(messageOf(e)); }
+  } catch (e) { say(messageOf(e)); updateSave(); }
 }
 
 $('rom').onchange = () => { void insert($('rom', 'select').value); };

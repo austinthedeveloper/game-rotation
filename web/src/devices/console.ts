@@ -65,6 +65,7 @@ export class Console {
     if (!emu) throw new Error(`The ${system} emulator isn't loaded`);
     const game = `${rom}/${pads}`;
     if (this.#inserted.get(emu) !== game) {
+      this.#inserted.delete(emu); // if this one won't load, the last one is gone too
       emu.loadRom(bytes, pads);
       this.#inserted.set(emu, game);
     }
